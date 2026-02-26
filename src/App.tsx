@@ -1,0 +1,59 @@
+import React from 'react';
+import { createBrowserRouter, RouterProvider, Navigate, Outlet } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import MyBookings from './pages/MyBookings';
+import Packages from './pages/Packages';
+import './styles/global.css';
+
+// Layout component to wrap all routes
+const Layout = () => (
+  <div className="app">
+    <Navbar />
+    <main className="main-content">
+      <Outlet />
+    </main>
+    <footer style={{ padding: '2rem 0', backgroundColor: '#e2e8f0', color: 'var(--text-muted)', textAlign: 'center', marginTop: '4rem' }}>
+      <div className="container">
+        <p>© 2026 YatraGenie Travel ERP. All rights reserved.</p>
+        <p style={{ marginTop: '0.5rem', fontSize: '0.8rem' }}>Powered by Azure & React</p>
+      </div>
+    </footer>
+  </div>
+);
+
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: <Layout />,
+    children: [
+      {
+        path: "/",
+        element: <Home />,
+      },
+      {
+        path: "/login",
+        element: <Login />,
+      },
+      {
+        path: "/packages",
+        element: <Packages />,
+      },
+      {
+        path: "/my-bookings",
+        element: <MyBookings />,
+      },
+      {
+        path: "*",
+        element: <Navigate to="/" replace />,
+      }
+    ],
+  },
+]);
+
+const App: React.FC = () => {
+  return <RouterProvider router={router} />;
+};
+
+export default App;
