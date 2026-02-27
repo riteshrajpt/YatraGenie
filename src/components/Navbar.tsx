@@ -51,7 +51,7 @@ const Navbar: React.FC = () => {
 
         {/* Desktop Menu */}
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }} className="desktop-menu">
-          <NavLink to="/" icon={Car}>Vehicles</NavLink>
+          <NavLink to="/" icon={Car}>Vehicles...</NavLink>
           <NavLink to="/packages" icon={Package}>Packages</NavLink>
           
           {isLoggedIn ? (
