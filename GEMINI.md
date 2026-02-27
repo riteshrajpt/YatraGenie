@@ -37,3 +37,6 @@ This repository contains the **YatraGenie Client**, the primary frontend interfa
 
 ---
 *Updated on 2026-02-27 based on the latest source code from riteshrajpt/YatraGenieFrontend.*
+
+
+--Verified Git Configuration: r.sritesh799@gmail.com--
