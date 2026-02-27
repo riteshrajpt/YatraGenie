@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getPackages } from '../api/inventory';
 import type { TravelPackage } from '../types';
-import { Package, ArrowRight, Clock, MapPin, Star, Calendar } from 'lucide-react';
+import { Package, ArrowRight, Clock, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const Packages: React.FC = () => {

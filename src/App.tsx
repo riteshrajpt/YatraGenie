@@ -1,8 +1,11 @@
 import React from 'react';
 import { createBrowserRouter, RouterProvider, Navigate, Outlet } from 'react-router-dom';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import Login from './pages/Login';
+import Signup from './pages/Signup';
 import MyBookings from './pages/MyBookings';
 import Packages from './pages/Packages';
 import './styles/global.css';
@@ -14,6 +17,7 @@ const Layout = () => (
     <main className="main-content">
       <Outlet />
     </main>
+    <ToastContainer position="top-right" autoClose={3000} />
     <footer style={{ padding: '2rem 0', backgroundColor: '#e2e8f0', color: 'var(--text-muted)', textAlign: 'center', marginTop: '4rem' }}>
       <div className="container">
         <p>© 2026 YatraGenie Travel ERP. All rights reserved.</p>
@@ -35,6 +39,10 @@ const router = createBrowserRouter([
       {
         path: "/login",
         element: <Login />,
+      },
+      {
+        path: "/signup",
+        element: <Signup />,
       },
       {
         path: "/packages",
