@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch, RootState } from '../store';
 import { loginUser } from '../store/authSlice';
-import { toast } from 'react-toastify';
 import { Eye, EyeOff, ShieldCheck, Key } from 'lucide-react';
 
 const Login: React.FC = () => {
