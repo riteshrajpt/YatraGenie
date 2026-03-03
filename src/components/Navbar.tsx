@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState, AppDispatch } from '../store';
 import { logout } from '../store/authSlice';
-import { Car, Package, ShoppingBag, LogOut, Menu, X, Settings, PlusCircle, Compass } from 'lucide-react';
+import { Car, Package, ShoppingBag, LogOut, Menu, X, Settings, PlusCircle } from 'lucide-react';
 
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -44,15 +44,9 @@ const Navbar: React.FC = () => {
         </Link>
 
         {/* Desktop Menu */}
-<<<<<<< HEAD
         <div className="hidden lg:flex items-center gap-2">
           <NavLink to="/" icon={Car}>Fleet</NavLink>
           <NavLink to="/packages" icon={Package}>Tours</NavLink>
-=======
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }} className="desktop-menu">
-          <NavLink to="/" icon={Car}>Vehicles...</NavLink>
-          <NavLink to="/packages" icon={Package}>Packages</NavLink>
->>>>>>> 5824198a8163fa2b217fe7fa19d7988a627e096b
           
           <div className="h-8 w-[1px] bg-slate-100 mx-4" />
 

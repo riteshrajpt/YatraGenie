@@ -1,5 +1,5 @@
 import apiClient from './client';
-import type { ApiResponse, Vehicle, TravelPackage, RoutePrice, VehicleCategory } from '../types';
+import type { ApiResponse, Vehicle, TravelPackage, RoutePrice, VehicleCategory, Review } from '../types';
 
 export const getVehicles = async (): Promise<ApiResponse<Vehicle[]>> => {
   const response = await apiClient.get<ApiResponse<Vehicle[]>>('/api/Inventory/vehicles', {

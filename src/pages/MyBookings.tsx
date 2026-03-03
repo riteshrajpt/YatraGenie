@@ -3,16 +3,17 @@ import { getMyBookings, getBookingById } from '../api/booking';
 import type { Booking } from '../types';
 import { 
   Calendar, 
-  Clock, 
   CheckCircle2, 
-  XCircle, 
   ArrowRight, 
   Armchair, 
   CreditCard, 
-  MapPin, 
   Download,
   Info,
-  X
+  X,
+  Car,
+  Compass,
+  Zap,
+  Lock
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -20,7 +21,6 @@ const MyBookings: React.FC = () => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
 
   useEffect(() => {
     fetchBookings();
@@ -42,15 +42,12 @@ const MyBookings: React.FC = () => {
 
   const viewDetails = async (id: number) => {
     try {
-      setDetailLoading(true);
       const res = await getBookingById(id);
       if (res.success) {
         setSelectedBooking(res.data);
       }
     } catch (error) {
       console.error('Detail fetch failed', error);
-    } finally {
-      setDetailLoading(false);
     }
   };
 

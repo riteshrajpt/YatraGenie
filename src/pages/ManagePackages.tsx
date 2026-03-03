@@ -4,15 +4,11 @@ import type { TravelPackage } from '../types';
 import { toast } from 'react-toastify';
 import { 
   Package, 
-  Plus, 
   Trash2, 
   IndianRupee, 
   Clock, 
   Users, 
-  LayoutDashboard,
-  CheckCircle2,
   XCircle,
-  MoreVertical,
   Search,
   Sparkles,
   Zap,
@@ -65,7 +61,7 @@ const ManagePackages: React.FC = () => {
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -114,6 +110,7 @@ const ManagePackages: React.FC = () => {
           id: 0,
           title: '',
           description: '',
+          category: '',
           basePrice: 0,
           durationDays: 0,
           maxCapacity: 0,

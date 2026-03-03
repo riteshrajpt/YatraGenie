@@ -7,7 +7,6 @@ import type { RootState } from '../store';
 import { toast } from 'react-toastify';
 import { 
   Star, 
-  MapPin, 
   Clock, 
   Users, 
   ShieldCheck, 

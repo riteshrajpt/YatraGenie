@@ -10,9 +10,7 @@ import {
   ArrowRight, 
   LayoutDashboard, 
   Route, 
-  Car,
-  Search,
-  MoreVertical
+  Search
 } from 'lucide-react';
 
 const ManageVehiclePrices: React.FC = () => {

@@ -15,16 +15,11 @@ import {
   Calendar
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import type { RootState } from '../store';
 
 const Home: React.FC = () => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [packages, setPackages] = useState<TravelPackage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const { user, token } = useSelector((state: RootState) => state.auth);
-  const isLoggedIn = !!token;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -33,7 +28,7 @@ const Home: React.FC = () => {
         if (vRes.success) setVehicles(vRes.data);
         if (pRes.success) setPackages(pRes.data);
       } catch (err) {
-        setError('Connection issues detected.');
+        console.error('Connection issues detected.');
       } finally {
         setLoading(false);
       }

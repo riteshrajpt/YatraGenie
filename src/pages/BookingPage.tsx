@@ -8,15 +8,11 @@ import type { RootState } from '../store';
 import { toast } from 'react-toastify';
 import { 
   ShieldCheck, 
-  Calendar, 
-  CreditCard, 
   ArrowLeft, 
   Lock, 
-  CheckCircle2,
-  Info,
   ChevronRight,
-  Zap,
-  Armchair
+  Armchair,
+  Car
 } from 'lucide-react';
 
 const BookingPage: React.FC = () => {
@@ -30,13 +26,19 @@ const BookingPage: React.FC = () => {
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [processing, setProcessing] = useState(false);
 
-  // Seat Layout Configuration
-  const seatLayout = {
-    lower: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'],
-    upper: ['U1', 'U2', 'U3', 'U4', 'U5', 'U6'],
-    sideLower: ['SL1', 'SL2', 'SL3'],
-    sideUpper: ['SU1', 'SU2', 'SU3']
+  // Enhanced Bus Layout Configuration (2+1 Sleeper/Seater)
+  const busLayout = {
+    lower: {
+      left: [['L1', 'L2'], ['L4', 'L5'], ['L7', 'L8'], ['L10', 'L11'], ['L13', 'L14']],
+      right: [['L3'], ['L6'], ['L9'], ['L12'], ['L15']]
+    },
+    upper: {
+      left: [['U1', 'U2'], ['U4', 'U5'], ['U7', 'U8'], ['U10', 'U11'], ['U13', 'U14']],
+      right: [['U3'], ['U6'], ['U9'], ['U12'], ['U15']]
+    }
   };
+
+  const [activeDeck, setActiveDeck] = useState<'lower' | 'upper'>('lower');
 
   useEffect(() => {
     const activeToken = token || localStorage.getItem('yatra_token');
@@ -133,9 +135,10 @@ const BookingPage: React.FC = () => {
     }
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-white"><div className="w-12 h-12 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin" /></div>;
-
   const { basePrice, securityDeposit, taxAmount, totalAmount, seatCount } = calculateFinancials();
+  const unitPrice = type === 'package' 
+    ? (entity as TravelPackage)?.basePrice || 0 
+    : (entity as Vehicle)?.category?.baseRatePerDay || 0;
 
   return (
     <div className="bg-[#f8fafc] min-h-screen pb-20 text-slate-900 font-sans">
@@ -178,77 +181,86 @@ const BookingPage: React.FC = () => {
                 {/* Seat Map */}
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Berth Allocation Map</label>
                     <div className="flex gap-4">
-                       <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-slate-100 rounded-sm" /> <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Available</span></div>
+                       <button 
+                        onClick={() => setActiveDeck('lower')}
+                        className={`px-6 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${activeDeck === 'lower' ? 'bg-slate-900 text-white shadow-lg' : 'bg-slate-50 text-slate-400 border border-slate-100'}`}
+                       >
+                         Lower Deck
+                       </button>
+                       <button 
+                        onClick={() => setActiveDeck('upper')}
+                        className={`px-6 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${activeDeck === 'upper' ? 'bg-slate-900 text-white shadow-lg' : 'bg-slate-50 text-slate-400 border border-slate-100'}`}
+                       >
+                         Upper Deck
+                       </button>
+                    </div>
+                    <div className="flex gap-4">
+                       <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-white border border-slate-200 rounded-sm" /> <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Available</span></div>
                        <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-blue-600 rounded-sm" /> <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Selected</span></div>
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 rounded-[2.5rem] p-10 border border-slate-100">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                      {/* Lower */}
-                      <div className="space-y-4">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Lower Berth Main</p>
-                        <div className="grid grid-cols-3 gap-4">
-                          {seatLayout.lower.map(s => (
-                            <button 
-                              key={s} 
-                              onClick={() => toggleSeat(s)}
-                              className={`h-14 rounded-2xl font-black text-xs transition-all border-2 flex items-center justify-center ${selectedSeats.includes(s) ? 'bg-blue-600 border-blue-700 text-white shadow-lg shadow-blue-600/30' : 'bg-white border-slate-200 text-slate-400 hover:border-blue-300'}`}
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      {/* Upper */}
-                      <div className="space-y-4">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Upper Berth Main</p>
-                        <div className="grid grid-cols-3 gap-4">
-                          {seatLayout.upper.map(s => (
-                            <button 
-                              key={s} 
-                              onClick={() => toggleSeat(s)}
-                              className={`h-14 rounded-2xl font-black text-xs transition-all border-2 flex items-center justify-center ${selectedSeats.includes(s) ? 'bg-blue-600 border-blue-700 text-white shadow-lg shadow-blue-600/30' : 'bg-white border-slate-200 text-slate-400 hover:border-blue-300'}`}
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
+                  <div className="bg-slate-100 rounded-[3rem] p-4 border border-slate-200">
+                    {/* Bus Frame */}
+                    <div className="bg-white rounded-[2.5rem] border-4 border-slate-200 relative overflow-hidden pb-8">
+                       {/* Driver Section */}
+                       <div className="h-24 border-b-4 border-slate-200 flex items-center justify-between px-10 bg-slate-50">
+                          <div className="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center">
+                             <Car size={24} className="text-slate-400" />
+                          </div>
+                          <div className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em]">Front / Entrance</div>
+                          <div className="w-12 h-12 bg-slate-900 rounded-xl flex items-center justify-center text-white font-black text-xs">
+                             DRV
+                          </div>
+                       </div>
 
-                    {/* Side Section */}
-                    <div className="mt-12 pt-12 border-t border-slate-200 border-dashed grid grid-cols-1 md:grid-cols-2 gap-12">
-                      <div className="space-y-4">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Side Lower</p>
-                        <div className="grid grid-cols-3 gap-4">
-                          {seatLayout.sideLower.map(s => (
-                            <button 
-                              key={s} 
-                              onClick={() => toggleSeat(s)}
-                              className={`h-14 rounded-2xl font-black text-xs transition-all border-2 flex items-center justify-center ${selectedSeats.includes(s) ? 'bg-blue-600 border-blue-700 text-white shadow-lg shadow-blue-600/30' : 'bg-white border-slate-200 text-slate-400 hover:border-blue-300'}`}
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="space-y-4">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Side Upper</p>
-                        <div className="grid grid-cols-3 gap-4">
-                          {seatLayout.sideUpper.map(s => (
-                            <button 
-                              key={s} 
-                              onClick={() => toggleSeat(s)}
-                              className={`h-14 rounded-2xl font-black text-xs transition-all border-2 flex items-center justify-center ${selectedSeats.includes(s) ? 'bg-blue-600 border-blue-700 text-white shadow-lg shadow-blue-600/30' : 'bg-white border-slate-200 text-slate-400 hover:border-blue-300'}`}
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                       {/* Seats Layout */}
+                       <div className="p-8 flex gap-8">
+                          {/* Left Column (2 seats) */}
+                          <div className="flex-1 space-y-4">
+                             {busLayout[activeDeck].left.map((row, idx) => (
+                               <div key={idx} className="flex gap-3">
+                                  {row.map(seatId => (
+                                    <button
+                                      key={seatId}
+                                      onClick={() => toggleSeat(seatId)}
+                                      className={`flex-1 h-20 rounded-xl border-2 font-black text-sm transition-all flex flex-col items-center justify-center gap-1 ${selectedSeats.includes(seatId) ? 'bg-blue-600 border-blue-700 text-white shadow-lg shadow-blue-600/30' : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-blue-300 hover:bg-white'}`}
+                                    >
+                                       <span className="opacity-40 text-[8px]">{activeDeck.toUpperCase()}</span>
+                                       {seatId}
+                                       <span className={`text-[9px] font-black ${selectedSeats.includes(seatId) ? 'text-blue-100' : 'text-emerald-600'}`}>₹{unitPrice}</span>
+                                    </button>
+                                  ))}
+                               </div>
+                             ))}
+                          </div>
+
+                          {/* Aisle */}
+                          <div className="w-12 flex flex-col items-center justify-center">
+                             <div className="h-full w-px bg-slate-100 border-l border-dashed border-slate-200" />
+                             <span className="absolute text-[8px] font-black text-slate-300 uppercase tracking-[0.5em] rotate-90 whitespace-nowrap">Passenger Aisle Way</span>
+                          </div>
+
+                          {/* Right Column (1 seat) */}
+                          <div className="w-1/3 space-y-4">
+                             {busLayout[activeDeck].right.map((row, idx) => (
+                               <div key={idx} className="flex">
+                                  {row.map(seatId => (
+                                    <button
+                                      key={seatId}
+                                      onClick={() => toggleSeat(seatId)}
+                                      className={`flex-1 h-20 rounded-xl border-2 font-black text-sm transition-all flex flex-col items-center justify-center gap-1 ${selectedSeats.includes(seatId) ? 'bg-blue-600 border-blue-700 text-white shadow-lg shadow-blue-600/30' : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-blue-300 hover:bg-white'}`}
+                                    >
+                                       <span className="opacity-40 text-[8px]">{activeDeck.toUpperCase()}</span>
+                                       {seatId}
+                                       <span className={`text-[9px] font-black ${selectedSeats.includes(seatId) ? 'text-blue-100' : 'text-emerald-600'}`}>₹{unitPrice}</span>
+                                    </button>
+                                  ))}
+                               </div>
+                             ))}
+                          </div>
+                       </div>
                     </div>
                   </div>
                 </div>

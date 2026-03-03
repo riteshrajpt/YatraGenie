@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { getPackages } from '../api/inventory';
 import type { TravelPackage } from '../types';
 import { 
-  Package, 
   Clock, 
   Users, 
   ChevronRight, 
