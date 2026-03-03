@@ -25,7 +25,7 @@ const Layout = () => (
     <footer style={{ padding: '2rem 0', backgroundColor: '#e2e8f0', color: 'var(--text-muted)', textAlign: 'center', marginTop: '4rem' }}>
       <div className="container">
         <p>© 2026 YatraGenie Travel ERP. All rights reserved.</p>
-        <p style={{ marginTop: '0.5rem', fontSize: '0.8rem' }}>Powered by Azure & React</p>
+        <p style={{ marginTop: '0.5rem', fontSize: '0.8rem' }}>Powered by Azure & React | Version 1.0.1</p>
       </div>
     </footer>
   </div>
