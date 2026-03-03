@@ -4,14 +4,14 @@ import apiClient from '../api/client';
 import { toast } from 'react-toastify';
 
 interface AuthState {
-  user: any | null;
+  user: { email: string; id?: string } | null;
   token: string | null;
   loading: boolean;
   error: string | null;
 }
 
 const initialState: AuthState = {
-  user: null,
+  user: localStorage.getItem('yatra_user') ? JSON.parse(localStorage.getItem('yatra_user')!) : null,
   token: localStorage.getItem('yatra_token'),
   loading: false,
   error: null,
@@ -43,13 +43,13 @@ export const loginUser = createAsyncThunk(
     twoFactorRecoveryCode?: string 
   }, { rejectWithValue }) => {
     try {
-      // Added query parameters as per curl
-      const response = await apiClient.post('/login?useCookies=true&useSessionCookies=true', userData, {
+      const response = await apiClient.post('/login', userData, {
         headers: {
           'accept': 'application/json',
+          'Content-Type': 'application/json'
         },
       });
-      return response.data;
+      return { data: response.data, status: response.status };
     } catch (err: any) {
       const status = err.response?.status;
       const message = err.response?.data?.message || '';
@@ -72,6 +72,7 @@ const authSlice = createSlice({
       state.user = null;
       state.token = null;
       localStorage.removeItem('yatra_token');
+      localStorage.removeItem('yatra_user');
       toast.info('Logged out successfully');
     },
     clearError: (state) => {
@@ -85,11 +86,13 @@ const authSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(registerUser.fulfilled, (state, action: PayloadAction<any>) => {
+      .addCase(registerUser.fulfilled, (state, action: any) => {
         state.loading = false;
         if (action.payload.token) {
            state.token = action.payload.token;
            localStorage.setItem('yatra_token', action.payload.token);
+           state.user = { email: action.meta.arg.email, id: action.payload.userId || action.payload.id };
+           localStorage.setItem('yatra_user', JSON.stringify(state.user));
         }
         toast.success('Registration successful! Welcome to YatraGenie.');
       })
@@ -103,13 +106,26 @@ const authSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(loginUser.fulfilled, (state, action: PayloadAction<any>) => {
+      .addCase(loginUser.fulfilled, (state, action: any) => {
         state.loading = false;
-        if (action.payload.token) {
-          state.token = action.payload.token;
-          localStorage.setItem('yatra_token', action.payload.token);
+        const { data, status } = action.payload;
+        
+        // Check for common token fields or fallback to status check
+        const token = data?.token || data?.accessToken || (status === 200 ? 'authorized_session' : null);
+        
+        if (token) {
+          state.token = token;
+          localStorage.setItem('yatra_token', token);
+          state.user = { 
+            email: action.meta.arg.email, 
+            id: data?.userId || data?.id || action.meta.arg.email 
+          };
+          localStorage.setItem('yatra_user', JSON.stringify(state.user));
+          toast.success('Welcome back!');
+        } else {
+          state.error = 'Login succeeded but no session data was returned.';
+          toast.error(state.error);
         }
-        toast.success('Welcome back!');
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;

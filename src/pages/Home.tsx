@@ -1,199 +1,161 @@
 import React, { useState, useEffect } from 'react';
-import { getVehicles } from '../api/inventory';
-import type { Vehicle } from '../types';
-import { Car, Fuel, Settings, UserCheck, ShieldCheck, MapPin, Users, Briefcase } from 'lucide-react';
+import { getVehicles, getPackages } from '../api/inventory';
+import type { Vehicle, TravelPackage } from '../types';
+import { 
+  Car, 
+  MapPin, 
+  Search, 
+  ArrowRight,
+  Star,
+  Compass,
+  Briefcase,
+  Users,
+  Fuel,
+  ShieldCheck,
+  Calendar
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store';
 
 const Home: React.FC = () => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [packages, setPackages] = useState<TravelPackage[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { user, token } = useSelector((state: RootState) => state.auth);
+  const isLoggedIn = !!token;
 
   useEffect(() => {
-    const fetchVehicles = async () => {
+    const fetchData = async () => {
       try {
-        setLoading(true);
-        const response = await getVehicles();
-        if (response.success) {
-          setVehicles(response.data || []);
-        } else {
-          setError(response.message || 'Failed to fetch vehicles');
-        }
+        const [vRes, pRes] = await Promise.all([getVehicles(), getPackages()]);
+        if (vRes.success) setVehicles(vRes.data);
+        if (pRes.success) setPackages(pRes.data);
       } catch (err) {
-        console.error('Failed to fetch vehicles', err);
-        setError('Unable to connect to YatraGenie servers. Please try again later.');
+        setError('Connection issues detected.');
       } finally {
         setLoading(false);
       }
     };
-
-    fetchVehicles();
+    fetchData();
   }, []);
 
   return (
-    <div className="home-page">
-      {/* Hero Section */}
-      <section style={{ 
-        background: 'linear-gradient(rgba(30, 58, 138, 0.8), rgba(30, 58, 138, 0.9)), url("https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1920&q=80")',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        padding: '6rem 0',
-        color: 'white',
-        textAlign: 'center'
-      }}>
-        <div className="container">
-          <h1 style={{ fontSize: '3.5rem', fontWeight: 'bold', marginBottom: '1.5rem' }}>Your Journey, Our Genie</h1>
-          <p style={{ fontSize: '1.25rem', marginBottom: '2.5rem', maxWidth: '800px', margin: '0 auto 2.5rem' }}>
-            Book premium vehicles, self-drive rentals, and curated travel packages across India.
+    <div className="bg-[#f8fafc] min-h-screen pb-20">
+      {/* Immersive Hero Section */}
+      <section className="relative h-[85vh] flex items-center justify-center overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <img 
+            src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80" 
+            alt="Travel Hero" 
+            className="w-full h-full object-cover scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-transparent" />
+        </div>
+
+        <div className="container mx-auto px-6 relative z-10 text-center text-white">
+          <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-2 rounded-full border border-white/30 mb-8 animate-in fade-in slide-in-from-top duration-700">
+            <span className="w-2 h-2 bg-orange-500 rounded-full animate-pulse" /> 
+            <span className="text-xs font-black uppercase tracking-widest">Global Travel Partner</span>
+          </div>
+          <h1 className="text-6xl md:text-8xl font-black mb-6 tracking-tight leading-tight animate-in fade-in slide-in-from-top duration-1000">
+            Explore the World <br />
+            <span className="text-blue-400">With YatraGenie.</span>
+          </h1>
+          <p className="text-xl md:text-2xl text-white/90 font-medium max-w-2xl mx-auto mb-12 animate-in fade-in slide-in-from-top duration-1000 delay-200">
+            Premium vehicle rentals and curated travel packages for your next unforgettable journey.
           </p>
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-            <a href="#vehicles" className="btn btn-primary" style={{ padding: '1rem 2rem', backgroundColor: 'var(--accent)', fontSize: '1.1rem' }}>Explore Vehicles</a>
-            <Link to="/packages" className="btn" style={{ padding: '1rem 2rem', border: '2px solid white', color: 'white', fontSize: '1.1rem' }}>View Packages</Link>
-          </div>
-        </div>
-      </section>
 
-      {/* Trust Badges */}
-      <section style={{ backgroundColor: 'white', padding: '2rem 0', borderBottom: '1px solid var(--border)' }}>
-        <div className="container" style={{ display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap', gap: '2rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <ShieldCheck color="var(--success)" size={32} />
-            <div>
-              <p style={{ fontWeight: 'bold' }}>Safe & Secure</p>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Verified Vehicles & Drivers</p>
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <UserCheck color="var(--primary)" size={32} />
-            <div>
-              <p style={{ fontWeight: 'bold' }}>24/7 Support</p>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>We're here whenever you need</p>
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <MapPin color="var(--accent)" size={32} />
-            <div>
-              <p style={{ fontWeight: 'bold' }}>Wide Network</p>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Available in 50+ Cities</p>
+          {/* Floating Search Bar */}
+          <div className="max-w-4xl mx-auto bg-white p-2 rounded-[2.5rem] shadow-2xl shadow-blue-900/20 border border-slate-100 animate-in fade-in zoom-in duration-1000 delay-500">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div className="flex items-center gap-3 px-6 py-4 border-r border-slate-100">
+                <MapPin className="text-blue-600" size={24} />
+                <div className="text-left">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Destination</p>
+                  <input type="text" placeholder="Where to?" className="text-sm font-bold text-slate-900 outline-none w-full bg-transparent" />
+                </div>
+              </div>
+              <div className="flex items-center gap-3 px-6 py-4 border-r border-slate-100">
+                <Calendar className="text-blue-600" size={24} />
+                <div className="text-left">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Date Range</p>
+                  <input type="text" placeholder="Select dates" className="text-sm font-bold text-slate-900 outline-none w-full bg-transparent" />
+                </div>
+              </div>
+              <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-[2rem] font-black py-4 px-8 shadow-xl shadow-blue-600/30 transition-all flex items-center justify-center gap-3">
+                <Search size={20} />
+                Search Genie
+              </button>
             </div>
           </div>
         </div>
       </section>
 
-      <div id="vehicles" className="container" style={{ padding: '4rem 0' }}>
-        <div style={{ 
-          backgroundColor: 'white', 
-          padding: '2rem', 
-          borderRadius: 'var(--radius)', 
-          boxShadow: 'var(--shadow)',
-          marginTop: '-4rem',
-          position: 'relative',
-          zIndex: 10,
-          display: 'flex',
-          gap: '1rem',
-          flexWrap: 'wrap',
-          marginBottom: '4rem'
-        }}>
-          <div style={{ flex: 2, minWidth: '250px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>SEARCH VEHICLE</label>
-            <input 
-              type="text" 
-              placeholder="Search by model or brand..." 
-              style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }}
-            />
-          </div>
-          <div style={{ flex: 1, minWidth: '150px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>CATEGORY</label>
-            <select style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }}>
-              <option>All Categories</option>
-              <option>SUV</option>
-              <option>Sedan</option>
-              <option>Luxury</option>
-            </select>
-          </div>
-          <div style={{ flex: 1, minWidth: '150px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>SORT BY</label>
-            <select style={{ width: '100%', padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '4px' }}>
-              <option>Price: Low to High</option>
-              <option>Price: High to Low</option>
-              <option>Availability</option>
-            </select>
-          </div>
-          <button className="btn btn-primary" style={{ alignSelf: 'flex-end', padding: '0.8rem 2rem' }}>Find Now</button>
+      {/* Popular Categories */}
+      <section className="container mx-auto px-6 -mt-12 relative z-20">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+           {[
+             { label: 'Hotels', icon: <Compass size={24} /> },
+             { label: 'Rentals', icon: <Car size={24} /> },
+             { label: 'Packages', icon: <Briefcase size={24} /> },
+             { label: 'Experience', icon: <Star size={24} /> },
+           ].map((item, i) => (
+             <button key={i} className="bg-white hover:bg-blue-600 hover:text-white p-6 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-100 flex flex-col items-center gap-3 transition-all group">
+                <div className="p-3 bg-blue-50 group-hover:bg-white/20 rounded-2xl text-blue-600 group-hover:text-white transition-colors">{item.icon}</div>
+                <span className="font-black uppercase tracking-widest text-[10px]">{item.label}</span>
+             </button>
+           ))}
         </div>
+      </section>
 
-        <div style={{ marginBottom: '3rem' }}>
-          <h2 style={{ fontSize: '2rem', color: 'var(--primary)', marginBottom: '0.5rem' }}>Available Vehicles</h2>
-          <p style={{ color: 'var(--text-muted)' }}>Choose from our premium fleet for your next trip.</p>
+      {/* Immersive Grid: Travel Packages */}
+      <section className="container mx-auto px-6 py-32">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-4">
+          <div>
+            <span className="text-blue-600 font-black text-xs uppercase tracking-[0.3em] mb-4 block">Recommended for you</span>
+            <h2 className="text-4xl font-black text-slate-900 tracking-tight leading-none">Global Packages.</h2>
+          </div>
+          <Link to="/packages" className="text-blue-600 font-bold flex items-center gap-2 hover:gap-4 transition-all">
+            See all packages <ArrowRight size={20} />
+          </Link>
         </div>
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '4rem' }}>
-            <div className="loading-spinner" style={{ border: '4px solid #f3f3f3', borderTop: '4px solid var(--primary)', borderRadius: '50%', width: '40px', height: '40px', animation: 'spin 1s linear infinite', margin: '0 auto 1rem' }}></div>
-            <p>Summoning vehicles from the genie...</p>
-          </div>
-        ) : error ? (
-          <div style={{ textAlign: 'center', padding: '4rem', backgroundColor: '#fff', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
-            <p style={{ color: 'var(--error)', marginBottom: '1rem' }}>{error}</p>
-            <button onClick={() => window.location.reload()} className="btn btn-primary">Try Again</button>
-          </div>
-        ) : vehicles.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '4rem' }}>
-            <Car size={64} color="var(--text-muted)" style={{ marginBottom: '1rem' }} />
-            <h3>No vehicles available right now</h3>
-            <p style={{ color: 'var(--text-muted)' }}>Check back later or try our travel packages.</p>
-          </div>
+          <div className="flex justify-center py-20"><div className="w-10 h-10 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin" /></div>
         ) : (
-          <div className="grid grid-3">
-            {vehicles.map((vehicle) => (
-              <div key={vehicle.id} className="card" style={{ transition: 'transform 0.2s ease' }}>
-                <div style={{ position: 'relative', height: '200px', backgroundColor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Car size={80} color="#cbd5e1" />
-                  <div style={{ 
-                    position: 'absolute', top: '15px', right: '15px', padding: '0.3rem 0.8rem', borderRadius: '20px', 
-                    backgroundColor: vehicle.isAvailable ? 'var(--success)' : 'var(--error)', color: 'white', fontSize: '0.75rem', fontWeight: 'bold' 
-                  }}>
-                    {vehicle.isAvailable ? 'AVAILABLE' : 'BOOKED'}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+            {packages.slice(0, 3).map((pkg) => (
+              <div key={pkg.id} className="group bg-white rounded-[2.5rem] overflow-hidden shadow-2xl shadow-slate-200 border border-slate-100 hover:shadow-blue-900/10 transition-all duration-500 hover:-translate-y-2">
+                <div className="aspect-[12/9] overflow-hidden relative">
+                  <img src="https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=800&q=80" alt={pkg.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                  <div className="absolute top-6 left-6 px-4 py-2 bg-white/90 backdrop-blur-md rounded-2xl shadow-lg border border-white/50">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-900 flex items-center gap-2">
+                       <Star size={12} className="text-orange-500 fill-orange-500" /> 4.9 (2k+)
+                    </span>
                   </div>
                 </div>
-                
-                <div style={{ padding: '1.5rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>{vehicle.modelName}</h3>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', backgroundColor: '#f1f5f9', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>{vehicle.regNo}</span>
-                  </div>
-                  
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem', marginBottom: '1.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      <Users size={14} /> <span>5 Seats</span>
+                <div className="p-8">
+                  <div className="flex justify-between items-start mb-6">
+                    <div className="max-w-[70%]">
+                      <h3 className="text-2xl font-black text-slate-900 tracking-tight leading-snug group-hover:text-blue-600 transition-colors">{pkg.title}</h3>
+                      <p className="text-sm font-bold text-slate-400 mt-1 flex items-center gap-1">
+                        <MapPin size={14} /> Maldives, South Asia
+                      </p>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      <Briefcase size={14} /> <span>2 Bags</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      <Fuel size={14} /> <span>Petrol</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      <Settings size={14} /> <span>Manual</span>
+                    <div className="text-right">
+                       <span className="text-2xl font-black text-blue-600 tracking-tighter block">₹{pkg.basePrice.toLocaleString()}</span>
+                       <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Starting Rate</span>
                     </div>
                   </div>
-
-                  {vehicle.isSelfDrive && (
-                    <div style={{ 
-                      backgroundColor: '#f0fdf4', color: '#166534', fontSize: '0.75rem', fontWeight: 'bold', 
-                      padding: '0.3rem 0.6rem', borderRadius: '4px', marginBottom: '1rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem'
-                    }}>
-                      <UserCheck size={14} /> SELF-DRIVE AVAILABLE
+                  <div className="flex items-center justify-between pt-6 border-t border-slate-50">
+                    <div className="flex items-center gap-4">
+                       <span className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 uppercase tracking-widest"><Users size={14} className="text-blue-600" /> {pkg.maxCapacity} Max</span>
+                       <span className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 uppercase tracking-widest"><Calendar size={14} className="text-blue-600" /> {pkg.durationDays} Days</span>
                     </div>
-                  )}
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
-                    <div>
-                      <span style={{ fontWeight: 'bold', fontSize: '1.5rem', color: 'var(--primary)' }}>₹{vehicle.category?.baseRatePerDay || 1500}</span>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}> /day</span>
-                    </div>
-                    <Link to={`/book-vehicle/${vehicle.id}`} className={`btn ${vehicle.isAvailable ? 'btn-primary' : ''}`} style={{ opacity: vehicle.isAvailable ? 1 : 0.5, pointerEvents: vehicle.isAvailable ? 'auto' : 'none', backgroundColor: vehicle.isAvailable ? 'var(--primary)' : '#cbd5e1' }}>
-                      {vehicle.isAvailable ? 'Book Now' : 'Sold Out'}
+                    <Link to={`/package/${pkg.id}`} className="p-3 bg-blue-50 text-blue-600 rounded-2xl hover:bg-blue-600 hover:text-white transition-all shadow-inner">
+                      <ArrowRight size={20} />
                     </Link>
                   </div>
                 </div>
@@ -201,42 +163,63 @@ const Home: React.FC = () => {
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Why Choose Us Section */}
-      <section style={{ backgroundColor: '#f1f5f9', padding: '5rem 0' }}>
-        <div className="container">
-          <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-            <h2 style={{ fontSize: '2.5rem', color: 'var(--primary)', marginBottom: '1rem' }}>Why Choose YatraGenie?</h2>
-            <p style={{ color: 'var(--text-muted)', maxWidth: '600px', margin: '0 auto' }}>We combine cutting-edge technology with reliable ground services to give you the ultimate travel experience.</p>
+      {/* Fleet Section: Dynamic Rental Cards */}
+      <section className="bg-blue-950 py-32 text-white relative overflow-hidden">
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-blue-600 rounded-full blur-[160px] opacity-30" />
+        <div className="container mx-auto px-6 relative z-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-20 gap-8 text-center md:text-left">
+            <div>
+              <span className="text-blue-400 font-black text-xs uppercase tracking-[0.4em] mb-4 block">Fleet Inventory</span>
+              <h2 className="text-5xl md:text-6xl font-black tracking-tight leading-none">Premium Rentals.</h2>
+              <p className="text-blue-200/60 mt-6 max-w-xl text-lg">Meticulously maintained, professional-grade transportation for every terrain.</p>
+            </div>
+            <Link to="/" className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-[2rem] font-black shadow-2xl transition-all">
+              View All Vehicles
+            </Link>
           </div>
-          
-          <div className="grid grid-3">
-            {[
-              { title: 'Easy Booking', desc: 'Book your vehicle or package in less than 2 minutes with our streamlined process.', icon: <Car size={40} color="var(--primary)" /> },
-              { title: 'Best Prices', desc: 'No hidden charges. We offer the most competitive rates in the market with transparent pricing.', icon: <ShieldCheck size={40} color="var(--primary)" /> },
-              { title: 'Verified Fleet', desc: 'Every vehicle in our network undergoes a rigorous 50-point safety and quality check.', icon: <Settings size={40} color="var(--primary)" /> }
-            ].map((item, idx) => (
-              <div key={idx} style={{ textAlign: 'center', padding: '2rem', backgroundColor: 'white', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)' }}>
-                <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'center' }}>{item.icon}</div>
-                <h3 style={{ fontSize: '1.25rem', marginBottom: '1rem' }}>{item.title}</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', lineHeight: '1.6' }}>{item.desc}</p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {vehicles.slice(0, 4).map((vehicle) => (
+              <div key={vehicle.id} className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[2.5rem] p-6 hover:bg-white/10 transition-all group relative overflow-hidden">
+                <div className="aspect-video bg-white/5 rounded-2xl mb-6 overflow-hidden">
+                   <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80" alt={vehicle.modelName} className="w-full h-full object-cover grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700" />
+                </div>
+                <h4 className="text-xl font-black tracking-tight mb-2 group-hover:text-blue-400 transition-colors">{vehicle.modelName}</h4>
+                <div className="flex items-center gap-4 mb-6 text-blue-200/50">
+                   <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest"><Fuel size={14} /> {vehicle.category?.name || 'V6 Engine'}</span>
+                   <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest"><Users size={14} /> 5 Seater</span>
+                </div>
+                <div className="flex items-center justify-between pt-6 border-t border-white/10">
+                   <div className="text-left">
+                     <span className="text-xl font-black text-white tracking-tighter block">₹{vehicle.category?.baseRatePerDay || 0}</span>
+                     <span className="text-[10px] font-black text-blue-200/40 uppercase tracking-widest">Per Day</span>
+                   </div>
+                   <Link to={`/book/vehicle/${vehicle.id}`} className="bg-blue-600 p-3 rounded-2xl shadow-xl shadow-blue-600/30 hover:bg-blue-500 transition-all">
+                     <ArrowRight size={20} />
+                   </Link>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <style>{`
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-        .card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-        }
-      `}</style>
+      {/* Trust & Support Section */}
+      <section className="container mx-auto px-6 py-32 text-center">
+         <div className="bg-blue-50 rounded-[4rem] p-16 md:p-24 relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-12 text-blue-100"><ShieldCheck size={200} /></div>
+            <div className="relative z-10 max-w-3xl mx-auto">
+               <h3 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-8">Ready to Start Your <br />Next Journey?</h3>
+               <p className="text-slate-500 text-lg font-medium mb-12">Join over 100,000+ happy travelers who trust YatraGenie for their annual holidays and daily commutes.</p>
+               <div className="flex flex-wrap justify-center gap-6">
+                  <Link to="/packages" className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-5 rounded-[2.5rem] font-black text-lg shadow-2xl shadow-blue-600/30 transition-all hover:scale-105 active:scale-95 flex items-center justify-center">Book Now</Link>
+                  <button className="bg-white hover:bg-slate-100 text-slate-900 px-10 py-5 rounded-[2.5rem] font-black text-lg shadow-xl shadow-slate-200 transition-all">Contact Expert</button>
+               </div>
+            </div>
+         </div>
+      </section>
     </div>
   );
 };

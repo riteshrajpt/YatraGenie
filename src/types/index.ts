@@ -31,11 +31,17 @@ export interface Booking {
   userId: string;
   entityType: 'Vehicle' | 'Package';
   entityId: number;
+  basePrice: number;
+  extrasPrice: number;
+  securityDeposit: number;
+  taxAmount: number;
   totalAmount: number;
   paidAmount: number;
-  status: 'Pending' | 'Partial' | 'Confirmed' | 'Cancelled';
+  status: string;
   travelDate: string;
   seatNumbersJson: string;
+  razorpayOrderId?: string;
+  mealPlanId?: number;
 }
 
 export interface ApiResponse<T> {
@@ -45,11 +51,33 @@ export interface ApiResponse<T> {
   statusCode: number;
 }
 
+export interface Review {
+  id: number;
+  userName: string;
+  rating: number;
+  comment: string;
+  date: string;
+}
+
 export interface TravelPackage {
   id: number;
-  name: string;
+  title: string;
   description: string;
-  price: number;
+  category: string;
+  basePrice: number;
   durationDays: number;
+  maxCapacity: number;
+  isAvailable: boolean;
   highlightsJson: string;
+  highlights?: string[];
+  reviews?: Review[];
+}
+
+export interface RoutePrice {
+  id: number;
+  vehicleCategoryId: number;
+  fromLocation: string;
+  toLocation: string;
+  price: number;
+  vehicleCategory?: VehicleCategory;
 }
