@@ -2,6 +2,13 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import apiClient from '../api/client';
 import { toast } from 'react-toastify';
 
+// Extend Window interface for TypeScript
+declare global {
+  interface Window {
+    yatraToken: string | null;
+  }
+}
+
 interface AuthState {
   user: { email: string; id?: string } | null;
   token: string | null;
@@ -9,9 +16,12 @@ interface AuthState {
   error: string | null;
 }
 
+// Initialize global variable from localStorage
+window.yatraToken = localStorage.getItem('yatra_token');
+
 const initialState: AuthState = {
   user: localStorage.getItem('yatra_user') ? JSON.parse(localStorage.getItem('yatra_user')!) : null,
-  token: localStorage.getItem('yatra_token'),
+  token: window.yatraToken,
   loading: false,
   error: null,
 };
@@ -42,6 +52,7 @@ export const loginUser = createAsyncThunk(
     twoFactorRecoveryCode?: string 
   }, { rejectWithValue }) => {
     try {
+      debugger
       const response = await apiClient.post('/login', userData, {
         headers: {
           'accept': 'application/json',
@@ -70,6 +81,7 @@ const authSlice = createSlice({
     logout: (state) => {
       state.user = null;
       state.token = null;
+      window.yatraToken = null;
       localStorage.removeItem('yatra_token');
       localStorage.removeItem('yatra_user');
       toast.info('Logged out successfully');
@@ -89,6 +101,7 @@ const authSlice = createSlice({
         state.loading = false;
         if (action.payload.token) {
            state.token = action.payload.token;
+           window.yatraToken = action.payload.token;
            localStorage.setItem('yatra_token', action.payload.token);
            state.user = { email: action.meta.arg.email, id: action.payload.userId || action.payload.id };
            localStorage.setItem('yatra_user', JSON.stringify(state.user));
@@ -114,6 +127,7 @@ const authSlice = createSlice({
         
         if (token) {
           state.token = token;
+          window.yatraToken = token;
           localStorage.setItem('yatra_token', token);
           state.user = { 
             email: action.meta.arg.email, 

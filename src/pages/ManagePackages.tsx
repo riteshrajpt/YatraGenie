@@ -121,7 +121,7 @@ const ManagePackages: React.FC = () => {
         fetchData();
       }
     } catch (error) {
-      toast.error('Deployment protocol failed');
+      toast.error('Package creation failed');
     }
   };
 
@@ -295,7 +295,7 @@ const ManagePackages: React.FC = () => {
                   type="submit" 
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-5 rounded-[2rem] transition-all shadow-2xl shadow-blue-600/20 mt-6 flex items-center justify-center gap-3 active:scale-95 text-lg"
                 >
-                  <Zap size={20} className="fill-white" /> Deploy to Marketplace
+                  <Zap size={20} className="fill-white" /> Publish Package
                 </button>
               </form>
             </div>

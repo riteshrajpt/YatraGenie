@@ -7,7 +7,8 @@ import {
   ChevronRight, 
   Star,
   ShieldCheck,
-  CheckCircle2
+  CheckCircle2,
+  Zap
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -57,64 +58,80 @@ const Packages: React.FC = () => {
       {/* Package Matrix */}
       <section className="container mx-auto px-6 py-20">
         {loading ? (
-          <div className="py-20 flex justify-center"><div className="w-8 h-8 border-2 border-slate-100 border-t-slate-900 rounded-full animate-spin" /></div>
+          <div className="py-20 flex justify-center"><div className="w-12 h-12 border-4 border-slate-100 border-t-blue-600 rounded-full animate-spin" /></div>
         ) : error ? (
-          <div className="text-center py-20">
-            <p className="text-red-500 font-bold">{error}</p>
+          <div className="text-center py-20 bg-red-50 rounded-[2rem] border border-red-100 p-12">
+            <p className="text-red-600 font-black uppercase tracking-widest text-xs">{error}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-16">
             {packages.map((pkg) => (
-              <div key={pkg.id} className="group transition-all">
-                {/* Visual Asset */}
-                <div className="aspect-[4/5] bg-slate-100 rounded-2xl overflow-hidden mb-8 relative">
+              <div key={pkg.id} className="group relative flex flex-col">
+                {/* Visual Asset with Hover Effects */}
+                <div className="aspect-video bg-slate-100 rounded-[2.5rem] overflow-hidden mb-10 relative shadow-2xl shadow-slate-200/50 group-hover:shadow-blue-900/10 transition-all duration-700 group-hover:-translate-y-2">
                    <img 
                     src={`https://images.unsplash.com/photo-1506929113670-b429f1fbd9bf?auto=format&fit=crop&w=800&q=80`} 
                     alt={pkg.title}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all duration-1000 ease-out"
                   />
-                  <div className="absolute top-6 left-6 flex items-center gap-1.5 px-3 py-1.5 bg-white/90 backdrop-blur-md rounded-lg shadow-sm">
-                    <Star size={12} className="fill-slate-900 text-slate-900" />
-                    <span className="text-[10px] font-black text-slate-900">4.9</span>
+                  
+                  {/* Floating Glass Badges */}
+                  <div className="absolute top-6 left-6 flex items-center gap-1.5 px-4 py-2 bg-white/20 backdrop-blur-xl rounded-2xl border border-white/30 shadow-xl">
+                    <Star size={14} className="fill-orange-400 text-orange-400 animate-pulse" />
+                    <span className="text-[11px] font-black text-white drop-shadow-md">4.9</span>
                   </div>
+
                   {!pkg.isAvailable && (
-                    <div className="absolute inset-0 bg-white/90 backdrop-blur-sm flex items-center justify-center">
-                       <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Fully Booked</span>
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center">
+                       <span className="px-6 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-[10px] font-black uppercase tracking-[0.4em] text-white">Fully Booked</span>
                     </div>
                   )}
+
+                  <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-500">
+                     <div className="bg-blue-600 text-white p-4 rounded-2xl shadow-2xl shadow-blue-600/50">
+                        <Zap size={20} className="fill-white" />
+                     </div>
+                  </div>
                 </div>
 
                 {/* Content Matrix */}
-                <div className="space-y-4">
-                  <div className="flex justify-between items-start">
-                    <div className="max-w-[70%]">
-                      <h3 className="text-xl font-bold text-slate-900 tracking-tight leading-snug group-hover:text-slate-600 transition-colors">{pkg.title}</h3>
-                      <div className="flex items-center gap-4 mt-2">
-                        <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest"><Clock size={12} /> {pkg.durationDays} Days</span>
-                        <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest"><Users size={12} /> {pkg.maxCapacity} Seats</span>
+                <div className="px-2 flex-1 flex flex-col">
+                  <div className="flex justify-between items-start mb-6">
+                    <div className="max-w-[75%] space-y-2">
+                      <h3 className="text-3xl font-black text-slate-900 tracking-tighter leading-[1.1] group-hover:text-blue-600 transition-colors duration-300">{pkg.title}</h3>
+                      <div className="flex items-center gap-6">
+                        <span className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest group-hover:text-slate-600 transition-colors">
+                          <Clock size={14} className="text-blue-500 group-hover:rotate-12 transition-transform" /> {pkg.durationDays} Days
+                        </span>
+                        <span className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest group-hover:text-slate-600 transition-colors">
+                          <Users size={14} className="text-blue-500 group-hover:-translate-y-0.5 transition-transform" /> {pkg.maxCapacity} Max
+                        </span>
                       </div>
                     </div>
                     <div className="text-right">
-                       <span className="block text-2xl font-bold text-slate-900 tracking-tighter">₹{pkg.basePrice.toLocaleString()}</span>
-                       <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Starting Rate</span>
+                       <span className="block text-3xl font-black text-slate-900 tracking-tighter leading-none mb-1">₹{pkg.basePrice.toLocaleString()}</span>
+                       <span className="block text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">Base Price</span>
                     </div>
                   </div>
 
-                  <p className="text-sm text-slate-500 font-medium leading-relaxed line-clamp-2 pb-4">
+                  <p className="text-sm text-slate-500 font-medium leading-relaxed line-clamp-2 mb-8 pr-10">
                     {pkg.description}
                   </p>
 
-                  <div className="flex items-center justify-between pt-6 border-t border-slate-50">
-                    <div className="flex items-center gap-2 text-blue-600">
-                       <ShieldCheck size={16} />
-                       <span className="text-[10px] font-black uppercase tracking-widest">Insured Travel</span>
+                  <div className="mt-auto pt-8 border-t border-slate-100 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                       <div className="w-8 h-8 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-all duration-500">
+                          <ShieldCheck size={16} />
+                       </div>
+                       <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-slate-900 transition-colors">Tier-1 Insured</span>
                     </div>
-                    <div className="flex gap-4">
-                      <Link to={`/package/${pkg.id}`} className="text-xs font-bold text-slate-400 hover:text-slate-900 transition-colors">Details</Link>
+                    
+                    <div className="flex items-center gap-6">
+                      <Link to={`/package/${pkg.id}`} className="text-[10px] font-black text-slate-400 hover:text-blue-600 transition-all uppercase tracking-widest">Details</Link>
                       <Link to={`/book/package/${pkg.id}`} 
-                        className={`inline-flex items-center gap-2 text-sm font-black transition-all ${pkg.isAvailable ? 'text-blue-600 hover:gap-3' : 'text-slate-300 pointer-events-none'}`}
+                        className={`inline-flex items-center gap-3 text-sm font-black transition-all ${pkg.isAvailable ? 'text-blue-600 hover:gap-5' : 'text-slate-200 pointer-events-none'}`}
                       >
-                        Book Now <ChevronRight size={16} />
+                        {pkg.isAvailable ? 'Book Now' : 'Fully Booked'} <ChevronRight size={18} />
                       </Link>
                     </div>
                   </div>

@@ -77,57 +77,59 @@ const MyBookings: React.FC = () => {
               <Calendar size={40} className="text-slate-300" />
             </div>
             <h3 className="text-2xl font-black text-slate-900 mb-4">No Active Journeys</h3>
-            <p className="text-slate-500 font-medium mb-10">Your travel log is currently empty. Ready to deploy your first adventure?</p>
+            <p className="text-slate-500 font-medium mb-10">Your travel log is currently empty. Ready to start your first adventure?</p>
             <Link to="/packages" className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-[2rem] font-black shadow-2xl shadow-blue-600/30 transition-all inline-flex items-center gap-3">
               Explore Fleet & Tours <ArrowRight size={20} />
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6">
+          <div className="grid grid-cols-1 gap-8">
             {bookings.map((booking) => (
-              <div key={booking.id} className="bg-white border border-slate-100 rounded-[2.5rem] p-8 hover:shadow-2xl hover:shadow-blue-900/5 transition-all group overflow-hidden relative">
-                {/* Status Indicator */}
-                <div className="absolute top-0 left-0 w-2 h-full bg-blue-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div key={booking.id} className="group bg-white border border-slate-100 rounded-[3rem] p-10 hover:shadow-2xl hover:shadow-blue-900/10 transition-all duration-500 hover:-translate-y-1 relative overflow-hidden flex flex-col lg:flex-row justify-between items-start lg:items-center gap-10">
+                {/* Status Accent */}
+                <div className={`absolute top-0 left-0 w-3 h-full transition-all duration-500 group-hover:w-4 ${booking.status === 'Confirmed' ? 'bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.3)]' : 'bg-orange-500 shadow-[0_0_20px_rgba(249,115,22,0.3)]'}`} />
                 
-                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
-                  <div className="flex items-center gap-6">
-                    <div className="w-16 h-16 bg-slate-50 rounded-[1.5rem] flex items-center justify-center text-blue-600 shadow-inner">
-                      {booking.entityType === 'Vehicle' ? <Car size={32} /> : <Compass size={32} />}
+                <div className="flex items-center gap-8 pl-4">
+                  <div className="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center text-blue-600 shadow-inner group-hover:bg-blue-600 group-hover:text-white transition-all duration-700">
+                    {booking.entityType === 'Vehicle' ? <Car size={36} className="group-hover:rotate-12 transition-transform" /> : <Compass size={36} className="group-hover:animate-spin-slow transition-transform" />}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <span className={`text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full border ${booking.status === 'Confirmed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-orange-50 text-orange-600 border-orange-100'}`}>
+                        {booking.status}
+                      </span>
+                      <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest italic">Reservation Record #{booking.id}</span>
                     </div>
-                    <div>
-                      <div className="flex items-center gap-3 mb-1">
-                        <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md ${booking.status === 'Confirmed' ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-orange-600'}`}>
-                          {booking.status}
-                        </span>
-                        <span className="text-[10px] font-black text-slate-300 uppercase italic">Ref: #{booking.id}</span>
-                      </div>
-                      <h3 className="text-2xl font-black text-slate-900 tracking-tight">
-                        {booking.entityType === 'Vehicle' ? 'Premium Rental Deployment' : 'Elite Tour Experience'}
-                      </h3>
-                      <p className="text-sm font-bold text-slate-400 mt-1 flex items-center gap-2">
-                        <Calendar size={14} className="text-blue-600" /> 
-                        {new Date(booking.travelDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                      </p>
+                    <h3 className="text-3xl font-black text-slate-900 tracking-tighter group-hover:text-blue-600 transition-colors">
+                      {booking.entityType === 'Vehicle' ? 'Premium Fleet Booking' : 'Elite Tour Reservation'}
+                    </h3>
+                    <div className="flex items-center gap-4 pt-1">
+                       <p className="text-xs font-black text-slate-400 flex items-center gap-2 uppercase tracking-widest">
+                          <Calendar size={14} className="text-blue-500" /> 
+                          {new Date(booking.travelDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                       </p>
+                       <div className="w-1 h-1 bg-slate-200 rounded-full" />
+                       <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Secured Node</p>
                     </div>
                   </div>
+                </div>
 
-                  <div className="flex flex-wrap items-center gap-10 bg-slate-50/50 p-6 rounded-[2rem] border border-slate-100 w-full lg:w-auto">
-                    <div className="text-left md:text-right">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 leading-none">Investment</p>
-                      <p className="text-2xl font-black text-slate-900 tracking-tighter leading-none">₹{booking.totalAmount.toLocaleString()}</p>
-                    </div>
-                    <div className="h-10 w-[1px] bg-slate-200 hidden md:block" />
-                    <div className="flex gap-3">
-                       <button 
-                        onClick={() => viewDetails(booking.id)}
-                        className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-black px-6 py-3 rounded-2xl transition-all shadow-lg shadow-slate-200 flex items-center gap-2"
-                       >
-                         View Details <Zap size={14} />
-                       </button>
-                       {booking.status === 'Pending' && (
-                         <button className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-6 py-3 rounded-2xl transition-all shadow-lg shadow-blue-600/20">Pay Now</button>
-                       )}
-                    </div>
+                <div className="flex flex-wrap items-center gap-12 bg-slate-50/80 backdrop-blur-sm p-8 rounded-[2.5rem] border border-slate-100 w-full lg:w-auto group-hover:bg-white transition-colors duration-500 group-hover:border-blue-100">
+                  <div className="text-left md:text-right">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] mb-2 leading-none">Capital Investment</p>
+                    <p className="text-3xl font-black text-slate-900 tracking-tighter leading-none">₹{booking.totalAmount.toLocaleString()}</p>
+                  </div>
+                  <div className="h-12 w-[1px] bg-slate-200 hidden md:block" />
+                  <div className="flex gap-4">
+                     <button 
+                      onClick={() => viewDetails(booking.id)}
+                      className="bg-slate-900 hover:bg-blue-600 text-white text-[10px] font-black uppercase tracking-[0.2em] px-8 py-4 rounded-2xl transition-all shadow-xl shadow-slate-200 flex items-center gap-3 active:scale-95"
+                     >
+                       Manifest <Zap size={14} className="fill-white" />
+                     </button>
+                     {booking.status === 'Pending' && (
+                       <button className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase tracking-[0.2em] px-8 py-4 rounded-2xl transition-all shadow-xl shadow-blue-600/30 active:scale-95">Liquidate</button>
+                     )}
                   </div>
                 </div>
               </div>
@@ -169,7 +171,8 @@ const MyBookings: React.FC = () => {
                      {/* SEAT SELECTION DISPLAY - HIGHLIGHTED */}
                      <div className="space-y-4">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                           <Armchair size={14} className="text-blue-600" /> Allocated Berth Matrix
+                           <Armchair size={14} className="text-blue-600" /> 
+                           {(selectedBooking.seatNumbersJson && selectedBooking.seatNumbersJson !== '[]') ? 'Allocated Berth Matrix' : 'Allocation Details'}
                         </label>
                         <div className="bg-blue-50 p-8 rounded-[2rem] border border-blue-100">
                            <div className="flex flex-wrap gap-3">
@@ -180,11 +183,14 @@ const MyBookings: React.FC = () => {
                                  </div>
                               ))}
                               {(!selectedBooking.seatNumbersJson || selectedBooking.seatNumbersJson === '[]') && (
-                                 <p className="text-sm font-bold text-blue-400 italic">No specific seats allocated.</p>
+                                 <p className="text-sm font-bold text-blue-400 italic">
+                                    {selectedBooking.entityType === 'Vehicle' ? 'Full Vehicle Allocation (Rental)' : 'No specific seats allocated.'}
+                                 </p>
                               )}
                            </div>
                            <p className="text-[9px] text-blue-400 font-black uppercase tracking-widest mt-6 flex items-center gap-2">
-                              <CheckCircle2 size={12} /> Seats confirmed in global manifest
+                              <CheckCircle2 size={12} /> 
+                              {(selectedBooking.seatNumbersJson && selectedBooking.seatNumbersJson !== '[]') ? 'Seats confirmed in global manifest' : 'Reservation confirmed in global manifest'}
                            </p>
                         </div>
                      </div>

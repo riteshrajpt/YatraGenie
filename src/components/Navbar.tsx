@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState, AppDispatch } from '../store';
 import { logout } from '../store/authSlice';
@@ -10,6 +10,7 @@ const Navbar: React.FC = () => {
   const { user, token } = useSelector((state: RootState) => state.auth);
   const isLoggedIn = !!token;
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch<AppDispatch>();
 
   const handleLogout = () => {
@@ -18,16 +19,24 @@ const Navbar: React.FC = () => {
     setIsOpen(false);
   };
 
-  const NavLink = ({ to, icon: Icon, children }: any) => (
-    <Link 
-      to={to} 
-      onClick={() => setIsOpen(false)}
-      className="flex items-center gap-2 px-4 py-2 rounded-xl hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all text-sm font-black uppercase tracking-widest"
-    >
-      <Icon size={18} className="text-blue-600" />
-      <span>{children}</span>
-    </Link>
-  );
+  const NavLink = ({ to, icon: Icon, children }: any) => {
+    const isActive = location.pathname === to;
+    
+    return (
+      <Link 
+        to={to} 
+        onClick={() => setIsOpen(false)}
+        className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl transition-all text-xs font-black uppercase tracking-widest ${
+          isActive 
+            ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30 scale-105' 
+            : 'text-slate-500 hover:bg-blue-50 hover:text-blue-600'
+        }`}
+      >
+        <Icon size={16} className={isActive ? 'text-white' : 'text-blue-600'} />
+        <span>{children}</span>
+      </Link>
+    );
+  };
 
   return (
     <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-100 h-20 flex items-center shadow-sm">
@@ -53,7 +62,6 @@ const Navbar: React.FC = () => {
           {/* Admin Tools Section */}
           <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-2xl border border-slate-100 mr-4">
             <NavLink to="/admin/packages" icon={PlusCircle}>Create Package</NavLink>
-            <NavLink to="/admin/vehicle-prices" icon={Settings}>Set Prices</NavLink>
           </div>
 
           {isLoggedIn ? (
@@ -108,7 +116,6 @@ const Navbar: React.FC = () => {
           <div className="pt-4 border-t border-slate-50">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 ml-4">Administrative Tools</p>
             <NavLink to="/admin/packages" icon={PlusCircle}>Create New Package</NavLink>
-            <NavLink to="/admin/vehicle-prices" icon={Settings}>Manage Route Prices</NavLink>
           </div>
 
           <div className="pt-6 mt-6 border-t border-slate-100">

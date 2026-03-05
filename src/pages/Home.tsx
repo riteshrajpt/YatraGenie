@@ -12,7 +12,8 @@ import {
   Users,
   Fuel,
   ShieldCheck,
-  Calendar
+  Calendar,
+  Zap
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -122,34 +123,43 @@ const Home: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
             {packages.slice(0, 3).map((pkg) => (
-              <div key={pkg.id} className="group bg-white rounded-[2.5rem] overflow-hidden shadow-2xl shadow-slate-200 border border-slate-100 hover:shadow-blue-900/10 transition-all duration-500 hover:-translate-y-2">
-                <div className="aspect-[12/9] overflow-hidden relative">
-                  <img src="https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=800&q=80" alt={pkg.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                  <div className="absolute top-6 left-6 px-4 py-2 bg-white/90 backdrop-blur-md rounded-2xl shadow-lg border border-white/50">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-900 flex items-center gap-2">
-                       <Star size={12} className="text-orange-500 fill-orange-500" /> 4.9 (2k+)
+              <div key={pkg.id} className="group bg-white rounded-[3rem] overflow-hidden shadow-2xl shadow-slate-200/50 border border-slate-100 hover:shadow-blue-900/10 transition-all duration-500 hover:-translate-y-2 flex flex-col">
+                <div className="aspect-[16/10] overflow-hidden relative">
+                  <img src="https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=800&q=80" alt={pkg.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-transform duration-1000" />
+                  <div className="absolute top-6 left-6 px-4 py-2 bg-white/20 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-white flex items-center gap-2 drop-shadow-md">
+                       <Star size={12} className="text-orange-400 fill-orange-400 animate-pulse" /> 4.9 (2k+)
                     </span>
                   </div>
+                  <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-500">
+                     <div className="bg-blue-600 text-white p-3 rounded-xl shadow-2xl shadow-blue-600/50">
+                        <Zap size={18} className="fill-white" />
+                     </div>
+                  </div>
                 </div>
-                <div className="p-8">
+                <div className="p-10 flex-1 flex flex-col">
                   <div className="flex justify-between items-start mb-6">
                     <div className="max-w-[70%]">
-                      <h3 className="text-2xl font-black text-slate-900 tracking-tight leading-snug group-hover:text-blue-600 transition-colors">{pkg.title}</h3>
-                      <p className="text-sm font-bold text-slate-400 mt-1 flex items-center gap-1">
-                        <MapPin size={14} /> Maldives, South Asia
+                      <h3 className="text-2xl font-black text-slate-900 tracking-tighter leading-snug group-hover:text-blue-600 transition-colors">{pkg.title}</h3>
+                      <p className="text-[10px] font-black text-slate-400 mt-2 flex items-center gap-1.5 uppercase tracking-widest">
+                        <MapPin size={12} className="text-blue-600" /> Maldives, South Asia
                       </p>
                     </div>
                     <div className="text-right">
                        <span className="text-2xl font-black text-blue-600 tracking-tighter block">₹{pkg.basePrice.toLocaleString()}</span>
-                       <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Starting Rate</span>
+                       <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">From Rate</span>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-6 border-t border-slate-50">
+                  <div className="mt-auto flex items-center justify-between pt-8 border-t border-slate-50">
                     <div className="flex items-center gap-4">
-                       <span className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 uppercase tracking-widest"><Users size={14} className="text-blue-600" /> {pkg.maxCapacity} Max</span>
-                       <span className="flex items-center gap-1.5 text-[10px] font-black text-slate-500 uppercase tracking-widest"><Calendar size={14} className="text-blue-600" /> {pkg.durationDays} Days</span>
+                       <span className="flex items-center gap-2 text-[10px] font-black text-slate-500 uppercase tracking-widest hover:text-blue-600 transition-colors">
+                          <Users size={14} className="text-blue-600" /> {pkg.maxCapacity} Max
+                       </span>
+                       <span className="flex items-center gap-2 text-[10px] font-black text-slate-500 uppercase tracking-widest hover:text-blue-600 transition-colors">
+                          <Calendar size={14} className="text-blue-600" /> {pkg.durationDays} Days
+                       </span>
                     </div>
-                    <Link to={`/package/${pkg.id}`} className="p-3 bg-blue-50 text-blue-600 rounded-2xl hover:bg-blue-600 hover:text-white transition-all shadow-inner">
+                    <Link to={`/package/${pkg.id}`} className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl hover:bg-blue-600 hover:text-white transition-all shadow-inner flex items-center justify-center">
                       <ArrowRight size={20} />
                     </Link>
                   </div>
@@ -170,28 +180,28 @@ const Home: React.FC = () => {
               <h2 className="text-5xl md:text-6xl font-black tracking-tight leading-none">Premium Rentals.</h2>
               <p className="text-blue-200/60 mt-6 max-w-xl text-lg">Meticulously maintained, professional-grade transportation for every terrain.</p>
             </div>
-            <Link to="/" className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-[2rem] font-black shadow-2xl transition-all">
+            <Link to="/" className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-[2.5rem] font-black shadow-2xl transition-all uppercase tracking-widest text-xs">
               View All Vehicles
             </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {vehicles.slice(0, 4).map((vehicle) => (
-              <div key={vehicle.id} className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[2.5rem] p-6 hover:bg-white/10 transition-all group relative overflow-hidden">
-                <div className="aspect-video bg-white/5 rounded-2xl mb-6 overflow-hidden">
-                   <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80" alt={vehicle.modelName} className="w-full h-full object-cover grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700" />
+              <div key={vehicle.id} className="group bg-white/5 backdrop-blur-xl border border-white/10 rounded-[3rem] p-8 hover:bg-white/10 transition-all relative overflow-hidden flex flex-col hover:-translate-y-2 duration-500">
+                <div className="aspect-[16/10] bg-white/5 rounded-[2rem] mb-8 overflow-hidden">
+                   <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80" alt={vehicle.modelName} className="w-full h-full object-cover grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-110 transition-all duration-1000" />
                 </div>
-                <h4 className="text-xl font-black tracking-tight mb-2 group-hover:text-blue-400 transition-colors">{vehicle.modelName}</h4>
-                <div className="flex items-center gap-4 mb-6 text-blue-200/50">
-                   <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest"><Fuel size={14} /> {vehicle.category?.name || 'V6 Engine'}</span>
-                   <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest"><Users size={14} /> 5 Seater</span>
+                <h4 className="text-2xl font-black tracking-tighter mb-2 group-hover:text-blue-400 transition-colors">{vehicle.modelName}</h4>
+                <div className="flex items-center gap-4 mb-8 text-blue-200/50">
+                   <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Fuel size={14} className="text-blue-400" /> {vehicle.category?.name || 'V6 Engine'}</span>
+                   <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Users size={14} className="text-blue-400" /> 5 Seater</span>
                 </div>
-                <div className="flex items-center justify-between pt-6 border-t border-white/10">
+                <div className="mt-auto flex items-center justify-between pt-8 border-t border-white/10">
                    <div className="text-left">
-                     <span className="text-xl font-black text-white tracking-tighter block">₹{vehicle.category?.baseRatePerDay || 0}</span>
+                     <span className="text-2xl font-black text-white tracking-tighter block">₹{vehicle.category?.baseRatePerDay || 0}</span>
                      <span className="text-[10px] font-black text-blue-200/40 uppercase tracking-widest">Per Day</span>
                    </div>
-                   <Link to={`/book/vehicle/${vehicle.id}`} className="bg-blue-600 p-3 rounded-2xl shadow-xl shadow-blue-600/30 hover:bg-blue-500 transition-all">
+                   <Link to={`/book/vehicle/${vehicle.id}`} className="bg-blue-600 w-12 h-12 rounded-2xl shadow-xl shadow-blue-600/30 hover:bg-blue-500 transition-all flex items-center justify-center">
                      <ArrowRight size={20} />
                    </Link>
                 </div>
