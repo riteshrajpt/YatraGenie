@@ -12,6 +12,7 @@ import PackageDetail from './pages/PackageDetail';
 import BookingPage from './pages/BookingPage';
 import ManageVehiclePrices from './pages/ManageVehiclePrices';
 import ManagePackages from './pages/ManagePackages';
+import ManageBoardingPoints from './pages/ManageBoardingPoints';
 import './styles/global.css';
 
 // Layout component to wrap all routes
@@ -71,6 +72,10 @@ const router = createBrowserRouter([
       {
         path: "/admin/packages",
         element: <ManagePackages />,
+      },
+      {
+        path: "/admin/boarding-points",
+        element: <ManageBoardingPoints />,
       },
       {
         path: "*",

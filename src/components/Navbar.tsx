@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState, AppDispatch } from '../store';
 import { logout } from '../store/authSlice';
-import { Car, Package, ShoppingBag, LogOut, Menu, X, PlusCircle } from 'lucide-react';
+import { Car, Package, ShoppingBag, LogOut, Menu, X, PlusCircle, MapPin } from 'lucide-react';
 
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -62,6 +62,7 @@ const Navbar: React.FC = () => {
           {/* Admin Tools Section */}
           <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-2xl border border-slate-100 mr-4">
             <NavLink to="/admin/packages" icon={PlusCircle}>Create Package</NavLink>
+            <NavLink to="/admin/boarding-points" icon={MapPin}>Boarding Points</NavLink>
           </div>
 
           {isLoggedIn ? (
@@ -116,6 +117,7 @@ const Navbar: React.FC = () => {
           <div className="pt-4 border-t border-slate-50">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 ml-4">Administrative Tools</p>
             <NavLink to="/admin/packages" icon={PlusCircle}>Create New Package</NavLink>
+            <NavLink to="/admin/boarding-points" icon={MapPin}>Manage Boarding Points</NavLink>
           </div>
 
           <div className="pt-6 mt-6 border-t border-slate-100">

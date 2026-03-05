@@ -34,15 +34,10 @@ const BookingPage: React.FC = () => {
   const [simulatedDistance, setSimulatedDistance] = useState<number | null>(null);
   const [calculatingDistance, setCalculatingDistance] = useState(false);
   
-  const boardingPoints = [
-    "Noida Sector 62 (Electronic City Metro)",
-    "Noida Sector 18 (Atta Market)",
-    "Noida City Center Metro",
-    "Advant Navis (Sector 142)",
-    "Botanical Garden Metro",
-    "Pari Chowk (Greater Noida)"
-  ];
+  const [boardingPoints, setBoardingPoints] = useState<string[]>([]);
   const [selectedBoardingPoint, setSelectedBoardingPoint] = useState('');
+  
+  const [dynamicHourlyRate, setDynamicHourlyRate] = useState<number>(250);
 
   // Enhanced Bus Layout Configuration (2+1 Sleeper/Seater)
   const busLayout = {
@@ -68,7 +63,30 @@ const BookingPage: React.FC = () => {
       return;
     }
     fetchEntity();
+
+    // Load dynamic boarding points
+    const savedPoints = localStorage.getItem('yatra_boarding_points');
+    if (savedPoints) {
+      setBoardingPoints(JSON.parse(savedPoints));
+    } else {
+      const defaults = [
+        "Noida Sector 62 (Electronic City Metro)",
+        "Noida Sector 18 (Atta Market)",
+        "Noida City Center Metro",
+        "Advant Navis (Sector 142)",
+        "Botanical Garden Metro",
+        "Pari Chowk (Greater Noida)"
+      ];
+      setBoardingPoints(defaults);
+    }
+
+    // Load dynamic hourly rate
+    const savedRate = localStorage.getItem('yatra_car_hourly_rate');
+    if (savedRate) {
+      setDynamicHourlyRate(Number(savedRate));
+    }
   }, [token, type, id]);
+
 
   const fetchEntity = async () => {
     try {
@@ -142,8 +160,9 @@ const BookingPage: React.FC = () => {
       if (matchingRoute) {
         unitPrice = matchingRoute.price;
       } else {
-        // Distance based calculation if simulatedDistance exists
-        const baseRate = (entity as Vehicle)?.category?.baseRatePerKm || 12;
+        // Use admin-defined dynamic rate from Boarding Points management
+        // Fallback to category rate if dynamic rate is invalid
+        const baseRate = dynamicHourlyRate > 0 ? dynamicHourlyRate : ((entity as Vehicle)?.category?.baseRatePerKm || 12);
         unitPrice = simulatedDistance ? (baseRate * simulatedDistance) : ((entity as Vehicle)?.category?.baseRatePerDay || 0);
       }
     }
@@ -321,8 +340,12 @@ const BookingPage: React.FC = () => {
                            </div>
                         </div>
                         <div className="text-right">
-                           <p className="text-[10px] font-black text-emerald-600/60 uppercase tracking-widest leading-none mb-1">Variable Rate</p>
-                           <p className="text-xl font-black text-emerald-900 tracking-tight">₹{(entity as Vehicle)?.category?.baseRatePerKm || 12}/KM</p>
+                           <p className="text-[10px] font-black text-emerald-600/60 uppercase tracking-widest leading-none mb-1">
+                             {dynamicHourlyRate > 0 ? 'Admin Fleet Rate' : 'Category Rate'}
+                           </p>
+                           <p className="text-xl font-black text-emerald-900 tracking-tight">
+                             ₹{dynamicHourlyRate > 0 ? dynamicHourlyRate : ((entity as Vehicle)?.category?.baseRatePerKm || 12)}/KM
+                           </p>
                         </div>
                       </div>
                     )}

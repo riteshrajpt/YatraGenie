@@ -50,6 +50,11 @@ export const getVehicleCategories = async (): Promise<ApiResponse<VehicleCategor
   return response.data;
 };
 
+export const updateVehicleCategory = async (id: number, data: VehicleCategory): Promise<ApiResponse<VehicleCategory>> => {
+  const response = await apiClient.put<ApiResponse<VehicleCategory>>(`/api/Inventory/vehicle-categories/${id}`, data);
+  return response.data;
+};
+
 export const getRoutePrices = async (): Promise<ApiResponse<RoutePrice[]>> => {
   const response = await apiClient.get<ApiResponse<RoutePrice[]>>('/api/Inventory/route-prices');
   return response.data;
