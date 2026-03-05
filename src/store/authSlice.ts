@@ -122,7 +122,6 @@ const authSlice = createSlice({
         state.loading = false;
         const { data, status } = action.payload;
         
-        // Check for common token fields or fallback to status check
         const token = data?.token || data?.accessToken || (status === 200 ? 'authorized_session' : null);
         
         if (token) {

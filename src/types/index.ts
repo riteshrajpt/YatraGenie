@@ -42,6 +42,10 @@ export interface Booking {
   seatNumbersJson: string;
   razorpayOrderId?: string;
   mealPlanId?: number;
+  fromLocation?: string;
+  toLocation?: string;
+  boardingPoint?: string;
+  distance?: number;
 }
 
 export interface ApiResponse<T> {
@@ -59,6 +63,24 @@ export interface Review {
   date: string;
 }
 
+export interface PrimaryImage {
+  id: number;
+  fileName: string;
+  storageUrl: string;
+  entityType: string;
+  entityId: string;
+  isPrimary: boolean;
+}
+
+export interface Destination {
+  id: number;
+  name: string;
+  description: string;
+  region: string;
+  primaryImageId: number;
+  primaryImage?: PrimaryImage;
+}
+
 export interface TravelPackage {
   id: number;
   title: string;
@@ -68,6 +90,8 @@ export interface TravelPackage {
   durationDays: number;
   maxCapacity: number;
   isAvailable: boolean;
+  destinationId: number;
+  destination?: Destination;
   highlightsJson: string;
   highlights?: string[];
   reviews?: Review[];

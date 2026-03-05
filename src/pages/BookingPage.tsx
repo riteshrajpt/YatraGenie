@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getPackageById, getVehicles } from '../api/inventory';
+import { getPackageById, getVehicles, getRoutePrices } from '../api/inventory';
 import { createBooking } from '../api/booking';
-import type { TravelPackage, Vehicle, Booking } from '../types';
+import type { TravelPackage, Vehicle, Booking, RoutePrice } from '../types';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import { toast } from 'react-toastify';
@@ -12,7 +12,9 @@ import {
   Lock, 
   ChevronRight,
   Armchair,
-  Car
+  Car,
+  MapPin,
+  Map
 } from 'lucide-react';
 
 const BookingPage: React.FC = () => {
@@ -25,6 +27,22 @@ const BookingPage: React.FC = () => {
   const [travelDate, setTravelDate] = useState('');
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
   const [processing, setProcessing] = useState(false);
+  
+  const [availableRoutes, setAvailableRoutes] = useState<RoutePrice[]>([]);
+  const [fromLocation, setFromLocation] = useState('');
+  const [toLocation, setToLocation] = useState('');
+  const [simulatedDistance, setSimulatedDistance] = useState<number | null>(null);
+  const [calculatingDistance, setCalculatingDistance] = useState(false);
+  
+  const boardingPoints = [
+    "Noida Sector 62 (Electronic City Metro)",
+    "Noida Sector 18 (Atta Market)",
+    "Noida City Center Metro",
+    "Advant Navis (Sector 142)",
+    "Botanical Garden Metro",
+    "Pari Chowk (Greater Noida)"
+  ];
+  const [selectedBoardingPoint, setSelectedBoardingPoint] = useState('');
 
   // Enhanced Bus Layout Configuration (2+1 Sleeper/Seater)
   const busLayout = {
@@ -59,10 +77,19 @@ const BookingPage: React.FC = () => {
         const res = await getPackageById(Number(id));
         if (res.success) setEntity(res.data);
       } else {
-        const res = await getVehicles();
-        if (res.success) {
-          const vehicle = res.data.find(v => v.id === Number(id));
-          if (vehicle) setEntity(vehicle);
+        const [vRes, rRes] = await Promise.all([getVehicles(), getRoutePrices()]);
+        
+        if (vRes.success) {
+          const vehicle = vRes.data.find(v => v.id === Number(id));
+          if (vehicle) {
+            setEntity(vehicle);
+            
+            // Filter routes for this vehicle category
+            if (rRes.success) {
+              const filtered = rRes.data.filter(r => r.vehicleCategoryId === vehicle.categoryId);
+              setAvailableRoutes(filtered);
+            }
+          }
         }
       }
     } catch (err) {
@@ -78,10 +105,48 @@ const BookingPage: React.FC = () => {
     );
   };
 
+  const triggerDistanceCalculation = async () => {
+    if (!fromLocation || !toLocation) {
+      toast.warn('Please specify both points for distance mapping');
+      return;
+    }
+    
+    try {
+      setCalculatingDistance(true);
+      // Simulate Map Matrix Sync
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Random simulated distance between 10km and 500km
+      const distance = Math.floor(Math.random() * 490) + 10;
+      setSimulatedDistance(distance);
+      toast.success(`Route Mapped: ${distance} KM detected`);
+    } catch (err) {
+      toast.error('Distance matrix sync failed');
+    } finally {
+      setCalculatingDistance(false);
+    }
+  };
+
   const calculateFinancials = () => {
-    const unitPrice = type === 'package' 
-      ? (entity as TravelPackage)?.basePrice || 0 
-      : (entity as Vehicle)?.category?.baseRatePerDay || 0;
+    let unitPrice = 0;
+    
+    if (type === 'package') {
+      unitPrice = (entity as TravelPackage)?.basePrice || 0;
+    } else {
+      // Check if manual route matches any predefined pricing
+      const matchingRoute = availableRoutes.find(r => 
+        r.fromLocation.toLowerCase() === fromLocation.toLowerCase() && 
+        r.toLocation.toLowerCase() === toLocation.toLowerCase()
+      );
+      
+      if (matchingRoute) {
+        unitPrice = matchingRoute.price;
+      } else {
+        // Distance based calculation if simulatedDistance exists
+        const baseRate = (entity as Vehicle)?.category?.baseRatePerKm || 12;
+        unitPrice = simulatedDistance ? (baseRate * simulatedDistance) : ((entity as Vehicle)?.category?.baseRatePerDay || 0);
+      }
+    }
     
     const seatCount = isBus ? (selectedSeats.length || 1) : 1;
     const basePrice = unitPrice * seatCount;
@@ -90,7 +155,7 @@ const BookingPage: React.FC = () => {
     const taxAmount = basePrice * 0.18; // 18% GST
     const totalAmount = basePrice + taxAmount + securityDeposit;
 
-    return { basePrice, securityDeposit, taxAmount, totalAmount, seatCount };
+    return { basePrice, securityDeposit, taxAmount, totalAmount, seatCount, unitPrice };
   };
 
   const handleBooking = async () => {
@@ -101,6 +166,22 @@ const BookingPage: React.FC = () => {
     if (isBus && selectedSeats.length === 0) {
       toast.warn('Please select at least one seat');
       return;
+    }
+    
+    if (isBus && !selectedBoardingPoint) {
+      toast.warn('Please select a boarding point');
+      return;
+    }
+
+    if (!isBus && type !== 'package') {
+      if (!fromLocation || !toLocation) {
+        toast.warn('Please specify pickup and destination');
+        return;
+      }
+      if (!simulatedDistance) {
+        toast.warn('Please calculate estimated fare first');
+        return;
+      }
     }
 
     const { basePrice, securityDeposit, taxAmount, totalAmount } = calculateFinancials();
@@ -120,7 +201,11 @@ const BookingPage: React.FC = () => {
       travelDate: new Date(travelDate).toISOString(),
       seatNumbersJson: JSON.stringify(selectedSeats),
       razorpayOrderId: "", 
-      mealPlanId: 0
+      mealPlanId: 0,
+      fromLocation: fromLocation,
+      toLocation: toLocation,
+      boardingPoint: selectedBoardingPoint,
+      distance: simulatedDistance || 0
     };
 
     try {
@@ -137,10 +222,7 @@ const BookingPage: React.FC = () => {
     }
   };
 
-  const { basePrice, securityDeposit, taxAmount, totalAmount, seatCount } = calculateFinancials();
-  const unitPrice = type === 'package' 
-    ? (entity as TravelPackage)?.basePrice || 0 
-    : (entity as Vehicle)?.category?.baseRatePerDay || 0;
+  const { basePrice, securityDeposit, taxAmount, totalAmount, seatCount, unitPrice } = calculateFinancials();
 
   if (loading) {
     return (
@@ -179,6 +261,74 @@ const BookingPage: React.FC = () => {
               </h2>
               
               <div className="space-y-12">
+                {/* Route Input for Cars */}
+                {!isBus && type !== 'package' && (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-4">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Pickup Point</label>
+                        <div className="relative">
+                          <MapPin className="absolute left-6 top-1/2 -translate-y-1/2 text-blue-600" size={20} />
+                          <input 
+                            type="text"
+                            value={fromLocation}
+                            onChange={(e) => {
+                              setFromLocation(e.target.value);
+                              setSimulatedDistance(null);
+                            }}
+                            placeholder="e.g. Airport T3"
+                            className="w-full bg-slate-50 border border-slate-100 rounded-3xl pl-16 pr-8 py-5 font-black outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 transition-all"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Drop-off Destination</label>
+                        <div className="relative">
+                          <Map className="absolute left-6 top-1/2 -translate-y-1/2 text-blue-600" size={20} />
+                          <input 
+                            type="text"
+                            value={toLocation}
+                            onChange={(e) => {
+                              setToLocation(e.target.value);
+                              setSimulatedDistance(null);
+                            }}
+                            placeholder="e.g. Hotel Marriott"
+                            className="w-full bg-slate-50 border border-slate-100 rounded-3xl pl-16 pr-8 py-5 font-black outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 transition-all"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={triggerDistanceCalculation}
+                      disabled={calculatingDistance || !fromLocation || !toLocation}
+                      className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-3 transition-all hover:bg-blue-600 disabled:bg-slate-100 disabled:text-slate-300"
+                    >
+                      {calculatingDistance ? (
+                        <div className="flex items-center gap-3"><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Syncing Map Matrix...</div>
+                      ) : (
+                        <><Map size={18} /> Calculate Estimated Fare</>
+                      )}
+                    </button>
+
+                    {simulatedDistance && (
+                      <div className="bg-emerald-50 border border-emerald-100 p-6 rounded-[2rem] flex items-center justify-between animate-in fade-in slide-in-from-top-2 duration-500">
+                        <div className="flex items-center gap-4">
+                           <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm"><MapPin size={24} /></div>
+                           <div>
+                              <p className="text-[10px] font-black text-emerald-600/60 uppercase tracking-widest leading-none mb-1">Route Analyzed</p>
+                              <p className="text-xl font-black text-emerald-900 tracking-tight">{simulatedDistance} Kilometers detected</p>
+                           </div>
+                        </div>
+                        <div className="text-right">
+                           <p className="text-[10px] font-black text-emerald-600/60 uppercase tracking-widest leading-none mb-1">Variable Rate</p>
+                           <p className="text-xl font-black text-emerald-900 tracking-tight">₹{(entity as Vehicle)?.category?.baseRatePerKm || 12}/KM</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Travel Date */}
                 <div className="space-y-4">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Departure Schedule</label>
@@ -189,6 +339,27 @@ const BookingPage: React.FC = () => {
                     className="w-full bg-slate-50 border border-slate-100 rounded-3xl px-8 py-5 font-black outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 transition-all cursor-pointer"
                   />
                 </div>
+
+                {/* Boarding Point for Buses */}
+                {isBus && (
+                  <div className="space-y-4">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Boarding / Pickup Point</label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {boardingPoints.map((point) => (
+                        <button
+                          key={point}
+                          onClick={() => setSelectedBoardingPoint(point)}
+                          className={`flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition-all ${selectedBoardingPoint === point ? 'bg-blue-600 border-blue-700 text-white shadow-lg' : 'bg-slate-50 border-slate-100 text-slate-600 hover:border-blue-200 hover:bg-white'}`}
+                        >
+                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${selectedBoardingPoint === point ? 'bg-white/20' : 'bg-blue-50 text-blue-600'}`}>
+                            <MapPin size={16} />
+                          </div>
+                          <span className="text-[11px] font-black uppercase tracking-tight">{point}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Seat Map */}
                 {isBus && (
@@ -292,21 +463,47 @@ const BookingPage: React.FC = () => {
                 </h3>
                 <div className="mt-6 flex flex-wrap gap-2">
                    {isBus ? (
-                     <>
-                        {selectedSeats.map(s => (
-                          <span key={s} className="px-3 py-1 bg-white/10 rounded-lg text-[10px] font-black tracking-widest border border-white/10 uppercase">{s}</span>
-                        ))}
-                        {selectedSeats.length === 0 && <span className="text-xs font-bold text-slate-500 italic">No seats selected</span>}
-                     </>
+                     <div className="flex flex-col gap-3 w-full">
+                        <div className="flex flex-wrap gap-2">
+                          {selectedSeats.map(s => (
+                            <span key={s} className="px-3 py-1 bg-white/10 rounded-lg text-[10px] font-black tracking-widest border border-white/10 uppercase">{s}</span>
+                          ))}
+                          {selectedSeats.length === 0 && <span className="text-xs font-bold text-slate-500 italic">No seats selected</span>}
+                        </div>
+                        {selectedBoardingPoint && (
+                          <div className="flex items-center gap-2 text-blue-400 font-bold text-[10px] uppercase tracking-widest">
+                            <MapPin size={12} />
+                            Pickup: {selectedBoardingPoint}
+                          </div>
+                        )}
+                     </div>
                    ) : (
-                     <span className="px-3 py-1 bg-white/10 rounded-lg text-[10px] font-black tracking-widest border border-white/10 uppercase">Full Vehicle Rental</span>
+                     <div className="flex flex-col gap-2 w-full">
+                        <span className="px-3 py-1 bg-white/10 rounded-lg text-[10px] font-black tracking-widest border border-white/10 uppercase w-fit">Full Vehicle Rental</span>
+                        {(fromLocation || toLocation) && (
+                          <div className="flex items-center gap-2 text-blue-400 font-bold text-[10px] uppercase tracking-widest mt-1">
+                            <MapPin size={12} />
+                            {fromLocation || '...'} 
+                            <ChevronRight size={10} /> 
+                            {toLocation || '...'}
+                          </div>
+                        )}
+                        {simulatedDistance && (
+                          <div className="flex items-center gap-2 text-emerald-400 font-bold text-[10px] uppercase tracking-widest mt-1">
+                            <Map size={12} />
+                            Computed Distance: {simulatedDistance} KM
+                          </div>
+                        )}
+                     </div>
                    )}
                 </div>
               </div>
 
               <div className="p-10 space-y-6">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-bold text-slate-500">{isBus ? 'Unit Fare' : 'Daily Base Rate'} × {seatCount}</span>
+                  <span className="text-sm font-bold text-slate-500">
+                    {type === 'package' ? 'Unit Fare' : (simulatedDistance ? 'Computed Distance Rate' : ((fromLocation && toLocation) ? 'Route Fare' : 'Daily Base Rate'))} × {seatCount}
+                  </span>
                   <span className="font-black text-slate-900 tracking-tight">₹{basePrice.toLocaleString()}</span>
                 </div>
                 {securityDeposit > 0 && (

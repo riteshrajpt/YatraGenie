@@ -125,7 +125,7 @@ const Home: React.FC = () => {
             {packages.slice(0, 3).map((pkg) => (
               <div key={pkg.id} className="group bg-white rounded-[3rem] overflow-hidden shadow-2xl shadow-slate-200/50 border border-slate-100 hover:shadow-blue-900/10 transition-all duration-500 hover:-translate-y-2 flex flex-col">
                 <div className="aspect-[16/10] overflow-hidden relative">
-                  <img src="https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=800&q=80" alt={pkg.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-transform duration-1000" />
+                  <img src={pkg.destination?.primaryImage?.storageUrl || "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=800&q=80"} alt={pkg.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-transform duration-1000" />
                   <div className="absolute top-6 left-6 px-4 py-2 bg-white/20 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg">
                     <span className="text-[10px] font-black uppercase tracking-widest text-white flex items-center gap-2 drop-shadow-md">
                        <Star size={12} className="text-orange-400 fill-orange-400 animate-pulse" /> 4.9 (2k+)
@@ -142,7 +142,7 @@ const Home: React.FC = () => {
                     <div className="max-w-[70%]">
                       <h3 className="text-2xl font-black text-slate-900 tracking-tighter leading-snug group-hover:text-blue-600 transition-colors">{pkg.title}</h3>
                       <p className="text-[10px] font-black text-slate-400 mt-2 flex items-center gap-1.5 uppercase tracking-widest">
-                        <MapPin size={12} className="text-blue-600" /> Maldives, South Asia
+                        <MapPin size={12} className="text-blue-600" /> {pkg.destination?.name || 'Global Destination'}, {pkg.destination?.region || 'YatraGenie'}
                       </p>
                     </div>
                     <div className="text-right">

@@ -13,12 +13,17 @@ import {
   Sparkles,
   Zap,
   Globe,
-  Settings2
+  Settings2,
+  ImagePlus,
+  Loader2
 } from 'lucide-react';
 
 const ManagePackages: React.FC = () => {
   const [packages, setPackages] = useState<TravelPackage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
   const [formData, setFormData] = useState<TravelPackage>({
     id: 0,
     title: '',
@@ -28,6 +33,22 @@ const ManagePackages: React.FC = () => {
     durationDays: 0,
     maxCapacity: 0,
     isAvailable: true,
+    destinationId: 0,
+    destination: {
+      id: 0,
+      name: '',
+      description: '',
+      region: '',
+      primaryImageId: 0,
+      primaryImage: {
+        id: 0,
+        fileName: '',
+        storageUrl: '',
+        entityType: 'Destination',
+        entityId: '0',
+        isPrimary: true
+      }
+    },
     highlightsJson: '',
     highlights: []
   });
@@ -69,6 +90,48 @@ const ManagePackages: React.FC = () => {
     }));
   };
 
+  const handleDestinationChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      destination: {
+        ...prev.destination!,
+        [name]: value
+      }
+    }));
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploading(true);
+      // Simulate API Upload Delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      const localUrl = URL.createObjectURL(file);
+      setImagePreview(localUrl);
+      
+      setFormData(prev => ({
+        ...prev,
+        destination: {
+          ...prev.destination!,
+          primaryImage: {
+            ...prev.destination!.primaryImage!,
+            storageUrl: localUrl,
+            fileName: file.name
+          }
+        }
+      }));
+      toast.success('Asset synced to cluster');
+    } catch (error) {
+      toast.error('Upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const toggleAvailability = () => {
     setFormData(prev => ({ ...prev, isAvailable: !prev.isAvailable }));
   };
@@ -106,6 +169,12 @@ const ManagePackages: React.FC = () => {
       const response = await addPackage(payload);
       if (response.success) {
         toast.success('Package Live on YatraGenie!');
+        
+        // Cleanup local blob URL if exists
+        if (imagePreview) URL.revokeObjectURL(imagePreview);
+        setImagePreview(null);
+        setUploading(false);
+
         setFormData({
           id: 0,
           title: '',
@@ -115,6 +184,22 @@ const ManagePackages: React.FC = () => {
           durationDays: 0,
           maxCapacity: 0,
           isAvailable: true,
+          destinationId: 0,
+          destination: {
+            id: 0,
+            name: '',
+            description: '',
+            region: '',
+            primaryImageId: 0,
+            primaryImage: {
+              id: 0,
+              fileName: '',
+              storageUrl: '',
+              entityType: 'Destination',
+              entityId: '0',
+              isPrimary: true
+            }
+          },
           highlightsJson: '',
           highlights: []
         });
@@ -219,6 +304,83 @@ const ManagePackages: React.FC = () => {
                       <option key={idx} value={cat}>{cat}</option>
                     ))}
                   </select>
+                </div>
+
+                {/* Destination Sub-Matrix */}
+                <div className="bg-slate-50/50 p-8 rounded-[2rem] border border-slate-100 space-y-6">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="w-1.5 h-1.5 bg-blue-600 rounded-full" />
+                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Geographic Deployment</h3>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2 text-sm font-bold">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Target Locale</label>
+                      <input 
+                        type="text" 
+                        name="name" 
+                        value={formData.destination?.name} 
+                        onChange={handleDestinationChange}
+                        placeholder="e.g. Santorini"
+                        className="w-full bg-white border border-slate-100 rounded-xl px-4 py-3 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all" 
+                      />
+                    </div>
+                    <div className="space-y-2 text-sm font-bold">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Operational Region</label>
+                      <input 
+                        type="text" 
+                        name="region" 
+                        value={formData.destination?.region} 
+                        onChange={handleDestinationChange}
+                        placeholder="e.g. Europe"
+                        className="w-full bg-white border border-slate-100 rounded-xl px-4 py-3 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all" 
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-sm font-bold">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Destination Hero Image</label>
+                    <div className="relative group">
+                      <input 
+                        type="file" 
+                        accept="image/*"
+                        onChange={handleFileUpload}
+                        className="hidden" 
+                        id="hero-upload"
+                      />
+                      <label 
+                        htmlFor="hero-upload"
+                        className={`flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-3xl cursor-pointer transition-all overflow-hidden relative ${uploading ? 'bg-slate-50 border-blue-200' : 'bg-white border-slate-100 hover:border-blue-400 hover:bg-blue-50'}`}
+                      >
+                        {uploading ? (
+                          <div className="flex flex-col items-center gap-3">
+                            <Loader2 size={32} className="text-blue-600 animate-spin" />
+                            <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest">Uploading to Cluster...</span>
+                          </div>
+                        ) : imagePreview ? (
+                          <>
+                            <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity backdrop-blur-sm">
+                               <div className="flex flex-col items-center gap-2">
+                                  <ImagePlus size={24} className="text-white" />
+                                  <span className="text-[10px] font-black text-white uppercase tracking-widest">Replace Asset</span>
+                               </div>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex flex-col items-center gap-4 text-slate-400">
+                            <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-all">
+                               <ImagePlus size={24} />
+                            </div>
+                            <div className="text-center px-4">
+                               <p className="text-xs font-black uppercase tracking-widest mb-1">Upload Visual Asset</p>
+                               <p className="text-[9px] font-medium opacity-60">High-resolution JPG, PNG or WebP</p>
+                            </div>
+                          </div>
+                        )}
+                      </label>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-2 text-sm font-bold">

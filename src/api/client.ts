@@ -10,7 +10,6 @@ const apiClient = axios.create({
   },
 });
 
-// Add a request interceptor to include the JWT token
 apiClient.interceptors.request.use(
   (config) => {
     const token = window.yatraToken || localStorage.getItem('yatra_token');

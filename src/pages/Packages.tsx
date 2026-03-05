@@ -8,7 +8,8 @@ import {
   Star,
   ShieldCheck,
   CheckCircle2,
-  Zap
+  Zap,
+  Globe
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -70,7 +71,7 @@ const Packages: React.FC = () => {
                 {/* Visual Asset with Hover Effects */}
                 <div className="aspect-video bg-slate-100 rounded-[2.5rem] overflow-hidden mb-10 relative shadow-2xl shadow-slate-200/50 group-hover:shadow-blue-900/10 transition-all duration-700 group-hover:-translate-y-2">
                    <img 
-                    src={`https://images.unsplash.com/photo-1506929113670-b429f1fbd9bf?auto=format&fit=crop&w=800&q=80`} 
+                    src={pkg.destination?.primaryImage?.storageUrl || `https://images.unsplash.com/photo-1506929113670-b429f1fbd9bf?auto=format&fit=crop&w=800&q=80`} 
                     alt={pkg.title}
                     className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all duration-1000 ease-out"
                   />
@@ -80,6 +81,14 @@ const Packages: React.FC = () => {
                     <Star size={14} className="fill-orange-400 text-orange-400 animate-pulse" />
                     <span className="text-[11px] font-black text-white drop-shadow-md">4.9</span>
                   </div>
+
+                  {pkg.destination?.name && (
+                    <div className="absolute top-6 right-6 px-4 py-2 bg-blue-600/80 backdrop-blur-md rounded-2xl border border-blue-400/30 shadow-xl">
+                      <span className="text-[10px] font-black text-white uppercase tracking-widest flex items-center gap-2">
+                        <Globe size={12} /> {pkg.destination.name}
+                      </span>
+                    </div>
+                  )}
 
                   {!pkg.isAvailable && (
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center">

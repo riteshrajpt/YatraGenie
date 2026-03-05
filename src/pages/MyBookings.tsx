@@ -13,7 +13,8 @@ import {
   Car,
   Compass,
   Zap,
-  Lock
+  Lock,
+  MapPin
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -160,11 +161,30 @@ const MyBookings: React.FC = () => {
                   <div className="space-y-10">
                      <div className="space-y-4">
                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                           <Calendar size={14} className="text-blue-600" /> Temporal Details
+                           <Calendar size={14} className="text-blue-600" /> Temporal & Route Details
                         </label>
-                        <div className="bg-slate-50 p-6 rounded-[2rem] border border-slate-100">
-                           <p className="text-lg font-black text-slate-900">{new Date(selectedBooking.travelDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
-                           <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-widest">Scheduled Departure</p>
+                        <div className="grid grid-cols-1 gap-4">
+                           <div className="bg-slate-50 p-6 rounded-[2rem] border border-slate-100">
+                              <p className="text-lg font-black text-slate-900">{new Date(selectedBooking.travelDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+                              <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-widest">Scheduled Departure</p>
+                           </div>
+                           {selectedBooking.fromLocation && (
+                              <div className="bg-blue-50/50 p-6 rounded-[2rem] border border-blue-100">
+                                 <p className="text-lg font-black text-slate-900 flex items-center gap-2">
+                                    {selectedBooking.fromLocation} <ArrowRight size={14} className="text-blue-400" /> {selectedBooking.toLocation}
+                                 </p>
+                                 <p className="text-xs font-bold text-blue-400 mt-1 uppercase tracking-widest">Active Travel Route</p>
+                              </div>
+                           )}
+                           {selectedBooking.boardingPoint && (
+                              <div className="bg-emerald-50/50 p-6 rounded-[2rem] border border-emerald-100">
+                                 <p className="text-lg font-black text-slate-900 flex items-center gap-2">
+                                    <MapPin size={18} className="text-emerald-600" />
+                                    {selectedBooking.boardingPoint}
+                                 </p>
+                                 <p className="text-xs font-bold text-emerald-600 mt-1 uppercase tracking-widest">Boarding Manifest</p>
+                              </div>
+                           )}
                         </div>
                      </div>
 

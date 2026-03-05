@@ -31,15 +31,15 @@ const ManageVehiclePrices: React.FC = () => {
   };
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm('Delete?')) return;
+    if (!window.confirm('Delete this price point?')) return;
     try {
       const response = await deleteRoutePrice(id);
       if (response.success) {
-        toast.success('Deleted');
+        toast.success('Price point removed');
         fetchData();
       }
     } catch (error) {
-      toast.error('Failed');
+      toast.error('Deletion failed');
     }
   };
 
@@ -64,7 +64,7 @@ const ManageVehiclePrices: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 gap-10 items-start">
-          {/* Minimal List */}
+          {/* List Matrix */}
           <div className="bg-white border border-slate-100 rounded-[2.5rem] p-10 shadow-xl shadow-slate-200/50">
             <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
                <h3 className="text-sm font-black text-slate-900 uppercase tracking-[0.2em]">Active Price Matrix</h3>
