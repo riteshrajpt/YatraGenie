@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState, AppDispatch } from '../store';
 import { logout } from '../store/authSlice';
-import { Car, Package, ShoppingBag, LogOut, Menu, X, Settings, PlusCircle } from 'lucide-react';
+import { Car, Package, ShoppingBag, LogOut, Menu, X, PlusCircle } from 'lucide-react';
 
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);

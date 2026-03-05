@@ -43,7 +43,7 @@ const BookingPage: React.FC = () => {
   const isBus = type === 'package' || (entity as Vehicle)?.category?.name?.toLowerCase().includes('bus');
 
   useEffect(() => {
-    const activeToken = token || localStorage.getItem('yatra_token');
+    const activeToken = token || window.yatraToken || localStorage.getItem('yatra_token');
     if (!activeToken) {
       toast.warn('Please login to continue booking');
       navigate('/login');
@@ -141,6 +141,15 @@ const BookingPage: React.FC = () => {
   const unitPrice = type === 'package' 
     ? (entity as TravelPackage)?.basePrice || 0 
     : (entity as Vehicle)?.category?.baseRatePerDay || 0;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-white">
+        <div className="w-12 h-12 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin mb-4" />
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Syncing Secure Manifest...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[#f8fafc] min-h-screen pb-20 text-slate-900 font-sans">

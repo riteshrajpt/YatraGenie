@@ -1,12 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { getRoutePrices, addRoutePrice, deleteRoutePrice, getVehicleCategories } from '../api/inventory';
-import type { RoutePrice, VehicleCategory } from '../types';
+import { getRoutePrices, deleteRoutePrice } from '../api/inventory';
+import type { RoutePrice } from '../types';
 import { toast } from 'react-toastify';
 import { 
-  MapPin, 
-  IndianRupee, 
   Trash2, 
-  Plus, 
   ArrowRight, 
   LayoutDashboard, 
   Route, 
@@ -15,14 +12,7 @@ import {
 
 const ManageVehiclePrices: React.FC = () => {
   const [routePrices, setRoutePrices] = useState<RoutePrice[]>([]);
-  const [categories, setCategories] = useState<VehicleCategory[]>([]);
   const [loading, setLoading] = useState(true);
-  const [formData, setFormData] = useState({
-    vehicleCategoryId: 0,
-    fromLocation: '',
-    toLocation: '',
-    price: 0
-  });
 
   useEffect(() => {
     fetchData();
@@ -31,44 +21,12 @@ const ManageVehiclePrices: React.FC = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [pricesRes, categoriesRes] = await Promise.all([
-        getRoutePrices(),
-        getVehicleCategories()
-      ]);
-      
+      const pricesRes = await getRoutePrices();
       if (pricesRes.success) setRoutePrices(pricesRes.data);
-      if (categoriesRes.success) setCategories(categoriesRes.data);
     } catch (error) {
       toast.error('Failed to fetch data');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: name === 'price' || name === 'vehicleCategoryId' ? Number(value) : value
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.fromLocation || !formData.toLocation || formData.price <= 0 || formData.vehicleCategoryId === 0) {
-      toast.warn('Fill all fields');
-      return;
-    }
-
-    try {
-      const response = await addRoutePrice(formData);
-      if (response.success) {
-        toast.success('Added');
-        setFormData({ vehicleCategoryId: 0, fromLocation: '', toLocation: '', price: 0 });
-        fetchData();
-      }
-    } catch (error) {
-      toast.error('Failed');
     }
   };
 
