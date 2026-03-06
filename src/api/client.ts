@@ -23,13 +23,16 @@ apiClient.interceptors.request.use(
   }
 );
 
-apiClient.interceptors.request.use(
-  (response)=>{
+apiClient.interceptors.response.use(
+  (response) => {
     return response;
   },
-  (error)=>{
-    if(error.response.status==401){
-     toast.info('Session expired. Please login again.')
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      toast.info('Session expired. Please login again.');
+      // Optional: Redirect to login or clear token
+      localStorage.removeItem('yatra_token');
+      window.location.href = '/login';
     }
     return Promise.reject(error);
   }

@@ -2,13 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { getVehicles, getPackages } from '../api/inventory';
 import type { Vehicle, TravelPackage } from '../types';
 import { 
-  Car, 
   MapPin, 
   Search, 
   ArrowRight,
   Star,
-  Compass,
-  Briefcase,
   Users,
   Fuel,
   ShieldCheck,
@@ -86,23 +83,6 @@ const Home: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Popular Categories - Grid Responsive */}
-      <section className="container mx-auto px-6 -mt-8 md:-mt-12 relative z-20">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-           {[
-             { label: 'Hotels', icon: <Compass size={24} /> },
-             { label: 'Rentals', icon: <Car size={24} /> },
-             { label: 'Packages', icon: <Briefcase size={24} /> },
-             { label: 'Experience', icon: <Star size={24} /> },
-           ].map((item, i) => (
-             <button key={i} className="bg-white hover:bg-blue-600 hover:text-white p-5 md:p-6 rounded-[1.5rem] md:rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-100 flex flex-col items-center gap-2 md:gap-3 transition-all group">
-                <div className="p-2 md:p-3 bg-blue-50 group-hover:bg-white/20 rounded-2xl text-blue-600 group-hover:text-white transition-colors">{item.icon}</div>
-                <span className="font-black uppercase tracking-widest text-[9px] md:text-[10px]">{item.label}</span>
-             </button>
-           ))}
         </div>
       </section>
 
