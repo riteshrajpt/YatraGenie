@@ -19,8 +19,3 @@ export const getBookingById = async (id: number): Promise<ApiResponse<Booking>> 
   });
   return response.data;
 };
-
-export const getMyBookings = async (): Promise<ApiResponse<Booking[]>> => {
-  const response = await apiClient.get<ApiResponse<Booking[]>>('/api/Booking/my-bookings');
-  return response.data;
-};

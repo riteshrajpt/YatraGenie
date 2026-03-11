@@ -13,6 +13,8 @@ import BookingPage from './pages/BookingPage';
 import ManageVehiclePrices from './pages/ManageVehiclePrices';
 import ManagePackages from './pages/ManagePackages';
 import ManageBoardingPoints from './pages/ManageBoardingPoints';
+import ManageMealPlans from './pages/ManageMealPlans';
+import BookingDetail from './pages/BookingDetail';
 import './styles/global.css';
 
 // Layout component to wrap all routes
@@ -66,6 +68,10 @@ const router = createBrowserRouter([
         element: <MyBookings />,
       },
       {
+        path: "/booking-detail/:id",
+        element: <BookingDetail />,
+      },
+      {
         path: "/admin/vehicle-prices",
         element: <ManageVehiclePrices />,
       },
@@ -76,6 +82,10 @@ const router = createBrowserRouter([
       {
         path: "/admin/boarding-points",
         element: <ManageBoardingPoints />,
+      },
+      {
+        path: "/admin/meal-plans",
+        element: <ManageMealPlans />,
       },
       {
         path: "*",
