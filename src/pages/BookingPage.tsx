@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getPackageById, getVehicles, getRoutePrices } from '../api/inventory';
 import { createBooking } from '../api/booking';
-import { getMealPlans } from '../api/masterData';
-import type { TravelPackage, Vehicle, Booking, RoutePrice, MealPlan } from '../types';
+import type { TravelPackage, Vehicle, Booking, RoutePrice } from '../types';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import { toast } from 'react-toastify';
@@ -15,8 +14,7 @@ import {
   Armchair,
   Car,
   MapPin,
-  Map,
-  Utensils
+  Map
 } from 'lucide-react';
 
 const BookingPage: React.FC = () => {
@@ -40,9 +38,6 @@ const BookingPage: React.FC = () => {
   const [selectedBoardingPoint, setSelectedBoardingPoint] = useState('');
   
   const [dynamicHourlyRate, setDynamicHourlyRate] = useState<number>(250);
-
-  const [mealPlans, setMealPlans] = useState<MealPlan[]>([]);
-  const [selectedMealPlanId, setSelectedMealPlanId] = useState<number>(0);
 
   // Enhanced Bus Layout Configuration (2+1 Sleeper/Seater)
   const busLayout = {
@@ -96,15 +91,6 @@ const BookingPage: React.FC = () => {
   const fetchEntity = async () => {
     try {
       setLoading(true);
-      const [mealRes] = await Promise.all([getMealPlans()]);
-      if (mealRes.success) {
-        setMealPlans(mealRes.data);
-        if (mealRes.data.length > 0) {
-          // Default to no meal plan (id 0) or first one if preferred. 
-          // Keeping 0 as default to make it optional.
-        }
-      }
-
       if (type === 'package') {
         const res = await getPackageById(Number(id));
         if (res.success) setEntity(res.data);
@@ -183,21 +169,12 @@ const BookingPage: React.FC = () => {
     
     const seatCount = isBus ? (selectedSeats.length || 1) : 1;
     const basePrice = unitPrice * seatCount;
-
-    // Meal Plan Calculation
-    let extrasPrice = 0;
-    if (selectedMealPlanId > 0) {
-      const selectedMeal = mealPlans.find(m => m.id === selectedMealPlanId);
-      if (selectedMeal) {
-        extrasPrice = selectedMeal.pricePerPerson * seatCount;
-      }
-    }
     
     const securityDeposit = type === 'package' ? 0 : (entity as Vehicle)?.category?.securityDeposit || 0;
-    const taxAmount = (basePrice + extrasPrice) * 0.18; // 18% GST on both base and meals
-    const totalAmount = basePrice + extrasPrice + taxAmount + securityDeposit;
+    const taxAmount = basePrice * 0.18; // 18% GST
+    const totalAmount = basePrice + taxAmount + securityDeposit;
 
-    return { basePrice, extrasPrice, securityDeposit, taxAmount, totalAmount, seatCount, unitPrice };
+    return { basePrice, securityDeposit, taxAmount, totalAmount, seatCount, unitPrice };
   };
 
   const handleBooking = async () => {
@@ -226,7 +203,7 @@ const BookingPage: React.FC = () => {
       }
     }
 
-    const { basePrice, extrasPrice, securityDeposit, taxAmount, totalAmount } = calculateFinancials();
+    const { basePrice, securityDeposit, taxAmount, totalAmount } = calculateFinancials();
 
     const bookingPayload: Booking = {
       id: 0,
@@ -234,7 +211,7 @@ const BookingPage: React.FC = () => {
       entityType: type === 'package' ? 'Package' : 'Vehicle',
       entityId: Number(id),
       basePrice: Number(basePrice),
-      extrasPrice: Number(extrasPrice),
+      extrasPrice: 0,
       securityDeposit: Number(securityDeposit),
       taxAmount: Number(taxAmount),
       totalAmount: Number(totalAmount),
@@ -243,7 +220,7 @@ const BookingPage: React.FC = () => {
       travelDate: new Date(travelDate).toISOString(),
       seatNumbersJson: JSON.stringify(selectedSeats),
       razorpayOrderId: "", 
-      mealPlanId: selectedMealPlanId > 0 ? selectedMealPlanId : undefined,
+      mealPlanId: 0,
       fromLocation: fromLocation,
       toLocation: toLocation,
       boardingPoint: selectedBoardingPoint,
@@ -255,7 +232,7 @@ const BookingPage: React.FC = () => {
       const res = await createBooking(bookingPayload);
       if (res.success) {
         toast.success('Booking Successful!');
-        navigate(`/booking-detail/${res.data.id}`);
+        navigate('/my-bookings');
       }
     } catch (err) {
       toast.error('Server rejected the booking changes.');
@@ -264,7 +241,7 @@ const BookingPage: React.FC = () => {
     }
   };
 
-  const { basePrice, extrasPrice, securityDeposit, taxAmount, totalAmount, seatCount, unitPrice } = calculateFinancials();
+  const { basePrice, securityDeposit, taxAmount, totalAmount, seatCount, unitPrice } = calculateFinancials();
 
   if (loading) {
     return (
@@ -401,43 +378,6 @@ const BookingPage: React.FC = () => {
                             <MapPin size={16} />
                           </div>
                           <span className="text-[10px] md:text-[11px] font-black uppercase tracking-tight line-clamp-1">{point}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Meal Plan Selection */}
-                {mealPlans.length > 0 && (
-                  <div className="space-y-4">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Enhance Your Journey (Meals)</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        onClick={() => setSelectedMealPlanId(0)}
-                        className={`flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition-all ${selectedMealPlanId === 0 ? 'bg-slate-900 border-slate-900 text-white shadow-lg' : 'bg-slate-50 border-slate-100 text-slate-600 hover:border-blue-200 hover:bg-white'}`}
-                      >
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${selectedMealPlanId === 0 ? 'bg-white/20' : 'bg-slate-200 text-slate-400'}`}>
-                          <Utensils size={16} />
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-[10px] md:text-[11px] font-black uppercase tracking-tight">No Meal Plan</span>
-                          <span className="text-[8px] font-bold opacity-60 uppercase">Standard travel only</span>
-                        </div>
-                      </button>
-                      
-                      {mealPlans.map((plan) => (
-                        <button
-                          key={plan.id}
-                          onClick={() => setSelectedMealPlanId(plan.id)}
-                          className={`flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition-all ${selectedMealPlanId === plan.id ? 'bg-blue-600 border-blue-700 text-white shadow-lg' : 'bg-slate-50 border-slate-100 text-slate-600 hover:border-blue-200 hover:bg-white'}`}
-                        >
-                          <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${selectedMealPlanId === plan.id ? 'bg-white/20' : 'bg-blue-50 text-blue-600'}`}>
-                            <Utensils size={16} />
-                          </div>
-                          <div className="flex flex-col">
-                            <span className="text-[10px] md:text-[11px] font-black uppercase tracking-tight">{plan.name}</span>
-                            <span className="text-[8px] font-black uppercase text-emerald-500 bg-emerald-50 w-fit px-1.5 rounded mt-0.5">₹{plan.pricePerPerson}/head</span>
-                          </div>
                         </button>
                       ))}
                     </div>
@@ -589,12 +529,6 @@ const BookingPage: React.FC = () => {
                   </span>
                   <span className="font-black text-slate-900 tracking-tight text-base md:text-lg">₹{basePrice.toLocaleString()}</span>
                 </div>
-                {extrasPrice > 0 && (
-                  <div className="flex justify-between items-center text-emerald-600">
-                    <span className="text-xs md:text-sm font-bold">Meal Plan ({mealPlans.find(m => m.id === selectedMealPlanId)?.name})</span>
-                    <span className="font-black tracking-tight text-base md:text-lg">+₹{extrasPrice.toLocaleString()}</span>
-                  </div>
-                )}
                 {securityDeposit > 0 && (
                   <div className="flex justify-between items-center">
                     <span className="text-xs md:text-sm font-bold text-slate-500">Collateral</span>
