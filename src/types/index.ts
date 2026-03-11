@@ -42,18 +42,10 @@ export interface Booking {
   seatNumbersJson: string;
   razorpayOrderId?: string;
   mealPlanId?: number;
-  mealPlan?: MealPlan;
   fromLocation?: string;
   toLocation?: string;
   boardingPoint?: string;
   distance?: number;
-}
-
-export interface MealPlan {
-  id: number;
-  name: string;
-  pricePerPerson: number;
-  vegOnly: boolean;
 }
 
 export interface ApiResponse<T> {
