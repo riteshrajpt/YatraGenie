@@ -1,0 +1,17 @@
+Homepage photographs are served locally as optimized WebP assets.
+
+mountain-escape.webp
+Original image: https://images.unsplash.com/photo-1464822759023-fed622ff2c3b
+
+coastal-escape.webp
+Original image: https://images.unsplash.com/photo-1507525428034-b723cf961d3e
+
+nature-escape.webp
+Original image: https://images.unsplash.com/photo-1441974231531-c6227db76b6e
+
+open-road.webp
+Original image: https://images.unsplash.com/photo-1469854523086-cc02fe5d8800
+
+Unsplash license: https://unsplash.com/license
+The landscape images are travel inspiration, not depictions of specific bookable inventory.
+Manrope font license is included in ../fonts/Manrope-OFL.txt.

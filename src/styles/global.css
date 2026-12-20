@@ -1,28 +1,146 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, sans-serif;
-  --color-travel-blue: #2563eb;
-  --color-travel-dark: #1e3a8a;
-  --color-travel-orange: #f97316;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --color-travel-blue: #2463eb;
+  --color-travel-dark: #1d4ed8;
+  --color-travel-ink: #13243b;
+  --color-travel-muted: #64748b;
+  --color-travel-line: #e2e8f0;
+  --color-travel-surface: #f7f9fc;
+  --color-travel-orange: #f59e0b;
 }
 
 :root {
-  background-color: #f8fafc;
-  color: #0f172a;
+  --yg-bg: #f7f9fc;
+  --yg-surface: #ffffff;
+  --yg-blue: #2463eb;
+  --yg-blue-dark: #1d4ed8;
+  --yg-blue-soft: #eff4ff;
+  --yg-blue-ring: rgb(36 99 235 / 16%);
+  --yg-ink: #13243b;
+  --yg-text: #334155;
+  --yg-muted: #64748b;
+  --yg-line: #e2e8f0;
+  --yg-line-strong: #cbd5e1;
+  --yg-amber: #f59e0b;
+  --yg-radius-sm: 10px;
+  --yg-radius-md: 14px;
+  --yg-radius-lg: 18px;
+  --yg-shadow-xs: 0 1px 2px rgb(15 31 51 / 4%);
+  --yg-shadow-sm: 0 4px 14px rgb(15 31 51 / 5%), 0 1px 2px rgb(15 31 51 / 3%);
+  --yg-shadow-md: 0 12px 32px rgb(15 31 51 / 8%), 0 2px 6px rgb(15 31 51 / 4%);
+  background-color: var(--yg-bg);
+  color: var(--yg-ink);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-sans);
+  background-color: var(--yg-bg);
+  color: var(--yg-ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Vibrant primary buttons */
+::selection {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
+/* Smooth focus visibility across the entire app */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--yg-blue);
+  outline-offset: 2px;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1;
+}
+
+/* Reusable simple primary button */
 .btn-travel {
-  @apply bg-travel-blue hover:bg-travel-dark text-white font-bold py-3 px-6 rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 flex items-center justify-center gap-2;
+  @apply bg-travel-blue hover:bg-travel-dark text-white font-semibold py-2.5 px-5 rounded-xl transition-all shadow-sm hover:shadow-md active:scale-[0.98] inline-flex items-center justify-center gap-2;
 }
 
-/* Destination cards */
+/* Reusable clean card */
 .travel-card {
-  @apply bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-xl shadow-slate-200/50 hover:shadow-2xl transition-all hover:-translate-y-1;
+  @apply bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-md hover:border-slate-300/80 transition-all hover:-translate-y-0.5;
+}
+
+/* Clean React Toastify integration */
+.Toastify__toast {
+  font-family: var(--font-sans) !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--yg-line) !important;
+  box-shadow: var(--yg-shadow-md) !important;
+  color: var(--yg-ink) !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+}
+
+/* Subtle loading screen */
+.yg-page-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 45vh;
+  color: var(--yg-muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.yg-spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 2.5px solid #dbeafe;
+  border-top-color: var(--yg-blue);
+  animation: yg-spin 0.75s linear infinite;
+}
+
+@keyframes yg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Subtle modern scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .yg-spinner {
+    animation: none;
+  }
 }

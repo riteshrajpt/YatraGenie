@@ -27,7 +27,7 @@ export interface VehicleCategory {
 }
 
 export interface Booking {
-  id: number;
+  id: string;
   userId: string;
   entityType: 'Vehicle' | 'Package';
   entityId: number;
@@ -37,6 +37,16 @@ export interface Booking {
   taxAmount: number;
   totalAmount: number;
   paidAmount: number;
+  balanceDue?: number;
+  overdueStatus?: string;
+    refundedAmount?: number;
+    cancelledValue?: number;
+    cancellationCharges?: number;
+    securityDepositRefunded?: number;
+    reservationStatus?: string;
+    paymentStatus?: string;
+    refundStatus?: string;
+    tripStatus?: string;
   status: string;
   travelDate: string;
   seatNumbersJson: string;
@@ -46,6 +56,14 @@ export interface Booking {
   toLocation?: string;
   boardingPoint?: string;
   distance?: number;
+  passengers?: Passenger[];
+  holdExpiresAt?: string;
+}
+
+export interface Passenger { fullName: string; age: number; gender: string; identityNumber?: string; }
+export interface BookingRequest {
+  entityType: 'Vehicle' | 'Package'; entityId: number; travelDate: string; seatNumbersJson: string;
+  mealPlanId?: number; passengers: Passenger[]; fromLocation?: string; toLocation?: string; boardingPoint?: string;
 }
 
 export interface ApiResponse<T> {

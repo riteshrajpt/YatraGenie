@@ -1,0 +1,63 @@
+import { useEffect, useState, useCallback } from 'react';
+import { toast } from 'react-toastify';
+import { financeDetails, bookingPolicies, previewCancellation, requestCancellation, decideCancellation, decideRefund, executeRefund, reconcileRefunds } from '../api/finance';
+import type { FinanceDetail, Cancellation } from '../api/finance';
+import type { FinancialSnapshot } from '../api/quotes';
+import { usePermissionsQuery } from '../api/enterprise';
+import { Field, Toggle } from './PolicyFields';
+import { errorMessage } from '../api/errors';
+import apiClient from '../api/client';
+import FinancialFollowUp from './FinancialFollowUp';
+import FinancialExceptions from './FinancialExceptions';
+import BalanceDeadlines from './BalanceDeadlines';
+const money = (value: number) => value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
+export default function BookingFinance({ id, staff = false }: { id: string; staff?: boolean }) {
+  const [detail, setDetail] = useState<FinanceDetail | null>(null);
+  const [snapshot, setSnapshot] = useState<FinancialSnapshot | null>(null);
+  const [legacy, setLegacy] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [reason, setReason] = useState('');
+  const [agency, setAgency] = useState(false);
+  const [preview, setPreview] = useState<Cancellation | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const [liveConfirmed, setLiveConfirmed] = useState(false);
+  const [paymentId, setPaymentId] = useState('');
+  const [adjustment, setAdjustment] = useState('');
+  const { data: access } = usePermissionsQuery(undefined, { skip: !staff });
+  const can = (permission: string) => staff && !!access?.permissions.includes(permission);
+  const load = useCallback(async () => {
+    try { const result = await financeDetails(id); setDetail(result); if (!staff) { const policy = await bookingPolicies(id); setSnapshot(policy.pricing || null); setLegacy(policy.legacy); } setError(''); }
+    catch (error) { setError(errorMessage(error)); }
+  }, [id, staff]);
+  useEffect(() => {
+    let active = true;
+    Promise.all([financeDetails(id), staff ? Promise.resolve(null) : bookingPolicies(id)]).then(([result, policy]) => {
+      if (!active) return;
+      setDetail(result); setSnapshot(policy?.pricing || null); setLegacy(policy?.legacy || false); setError('');
+    }).catch(error => { if (active) setError(errorMessage(error)); });
+    return () => { active = false; };
+  }, [id, staff]);
+  async function run(action: () => Promise<unknown>, message: string) { setBusy(true); try { await action(); toast.success(message); await load(); } catch (error) { toast.error(errorMessage(error)); } finally { setBusy(false); } }
+  if (error) return <p className="erp-error" role="alert">{error} <button onClick={() => void load()}>Retry</button></p>;
+  if (!detail) return <p role="status">Loading booking financial history…</p>;
+  const { booking } = detail;
+  const reasonRequired = !reason.trim();
+  return <div><FinancialFollowUp detail={detail} permissions={staff ? access?.permissions || [] : []} busy={busy} onAction={run} /><section className="erp-card"><h2>Booking and payment summary</h2><p className="text-sm break-all">{booking.id}</p><div className="erp-fields mt-4"><p>Reservation<br /><strong>{booking.reservationStatus || booking.status}</strong></p><p>Payment<br /><strong>{booking.paymentStatus || booking.status}</strong></p><p>Refund<br /><strong>{booking.refundStatus || 'None'}</strong></p><p>Trip<br /><strong>{booking.tripStatus || 'Scheduled'}</strong></p></div><div className="erp-fields mt-5"><p>Original total<br /><strong>{money(booking.totalAmount)}</strong></p><p>Captured<br /><strong>{money(booking.paidAmount)}</strong></p><p>Refunded<br /><strong>{money(booking.refundedAmount || 0)}</strong></p><p>Balance payable<br /><strong>{money(detail.balance)}</strong></p></div><p className="mt-4">Cancellation charges: {money(booking.cancellationCharges || 0)} · Cancelled services: {money(booking.cancelledValue || 0)}</p></section>
+    <FinancialExceptions detail={detail} permissions={staff ? access?.permissions || [] : []} busy={busy} onAction={run} />
+    <BalanceDeadlines detail={detail} permissions={staff ? access?.permissions || [] : []} busy={busy} onAction={run} />
+    {legacy && <p className="erp-notice">This historical booking predates versioned policy acceptance. Contact the agency for cancellation or financial review.</p>}
+    {snapshot && <section className="erp-card"><h2>Accepted policies and payment schedule</h2>{snapshot.payment.balanceAmount > 0 && <p>Original balance due by {new Date(snapshot.payment.balanceDueAt).toLocaleString()}.</p>}{snapshot.policies.map(p => <details key={p.versionId} className="mt-3"><summary>{p.kind} · {p.name} · version {p.version}</summary><p className="erp-preview">{p.customerText}</p></details>)}</section>}
+    <section className="erp-card"><h2>Captured payments</h2>{detail.payments.length === 0 && <p>No captured payments recorded.</p>}{detail.payments.map(payment => <div className="erp-row" key={payment.id}><p>{money(payment.amount)} · {payment.status} · {new Date(payment.createdAt).toLocaleString()}</p><p className="text-sm break-all">{payment.razorpayPaymentId}</p>{can('finance.read') && <button className="erp-button secondary mt-3" disabled={busy} onClick={() => void run(() => reconcileRefunds(payment.id), 'Refund status synchronized.')}>Reconcile refunds</button>}</div>)}<details><summary>Payment order history</summary>{detail.orders.map(order => <p className="mt-2 text-sm" key={order.id}>{money(order.amountPaise / 100)} · {order.state} · {order.providerOrderId || 'Provider reconciliation pending'}</p>)}</details></section>
+    <section className="erp-card"><h2>Cancellation and financial requests</h2><Field label="Reason or review decision"><textarea maxLength={2000} value={reason} onChange={e => { setReason(e.target.value); setPreview(null); setAccepted(false); }} placeholder="Explain the cancellation, approval decision or documented financial adjustment." /></Field>
+      {!['Cancelled', 'PaymentReview'].includes(booking.status) && (!legacy || staff) && <><fieldset className="mt-4"><legend>Select active travelers to cancel</legend>{booking.passengers.filter(p => !p.cancelledAt).map(p => <Toggle key={p.id} label={p.fullName} value={selected.includes(p.id)} onChange={checked => { setSelected(checked ? [...selected, p.id] : selected.filter(i => i !== p.id)); setPreview(null); setAccepted(false); }} />)}</fieldset>{can('bookings.manage') && <Toggle label="Agency-initiated cancellation" value={agency} onChange={value => { setAgency(value); setPreview(null); }} />}<button className="erp-button secondary mt-3" disabled={busy || !selected.length || reasonRequired} onClick={() => void run(async () => { setPreview(await previewCancellation(id, { passengerIds: selected, reason, agencyInitiated: agency })); setAccepted(false); }, 'Cancellation estimate ready for review.')}>Preview cancellation charges</button>
+        {preview && <div className="erp-notice mt-4"><p>Selected service value: {money(preview.selectedValue)}<br />Cancellation charge: {money(preview.cancellationCharge)}<br />Eligible refund from captured payments: {money(preview.eligibleRefund)}</p><Toggle label="I accept the calculated charges and want to submit this cancellation request." value={accepted} onChange={setAccepted} /><button className="erp-button" disabled={busy || !accepted} onClick={() => void run(async () => { await requestCancellation(id, { passengerIds: selected, reason, agencyInitiated: agency, expectedCharge: preview.cancellationCharge, expectedRefund: preview.eligibleRefund, acceptCalculation: true }); setPreview(null); setSelected([]); }, 'Cancellation request submitted under the accepted policy.')}>Submit cancellation request</button></div>}</>}
+      {detail.cancellations.map(request => <div key={request.id} className="erp-row mt-4"><strong>Cancellation · {request.state}</strong><p>{request.reason}</p><p>Charge {money(request.cancellationCharge)} · Eligible refund {money(request.eligibleRefund)}</p>{request.state === 'Requested' && can('refunds.approve') && <div className="erp-actions"><button className="erp-button" disabled={busy || reasonRequired} onClick={() => void run(() => decideCancellation(request.id, request.revision, reason, true), 'Cancellation approved.')}>Approve cancellation</button><button className="erp-button secondary" disabled={busy || reasonRequired} onClick={() => void run(() => decideCancellation(request.id, request.revision, reason, false), 'Cancellation rejected.')}>Reject request</button></div>}</div>)}
+      {can('finance.override') && <div className="erp-row mt-4"><h3 className="font-bold mb-3">Financial review or deposit release</h3><div className="erp-fields"><Field label="Verified payment"><select value={paymentId} onChange={e => setPaymentId(e.target.value)}><option value="">Choose payment</option>{detail.payments.map(p => <option key={p.id} value={p.id}>#{p.id} · {money(p.amount)}</option>)}</select></Field><Field label={booking.status === 'PaymentReview' ? 'Requested refund (INR)' : 'Security deposit deduction (INR)'}><input type="number" min={0} step="0.01" value={adjustment} onChange={e => setAdjustment(e.target.value)} /></Field></div><div className="erp-actions">{booking.status === 'PaymentReview' && <button className="erp-button secondary" disabled={busy || reasonRequired || !paymentId || !adjustment} onClick={() => void run(() => apiClient.post(`/api/v1/finance/bookings/${id}/review-refunds`, { transactionId: Number(paymentId), amount: Number(adjustment), reason }), 'Financial review request saved for independent approval.')}>Request review refund</button>}{booking.tripStatus === 'Completed' && <button className="erp-button secondary" disabled={busy || reasonRequired || !paymentId || adjustment === ''} onClick={() => void run(() => apiClient.post(`/api/v1/finance/bookings/${id}/deposit-release`, { transactionId: Number(paymentId), deduction: Number(adjustment), reason }), 'Deposit release requested for independent approval.')}>Request deposit release</button>}</div></div>}
+      {can('bookings.manage') && ['Confirmed', 'Partial'].includes(booking.status) && booking.tripStatus !== 'Completed' && <button className="erp-button secondary mt-4" disabled={busy || reasonRequired} onClick={() => void run(() => apiClient.post(`/api/v1/finance/bookings/${id}/trip-status`, { status: booking.tripStatus === 'InProgress' ? 'Completed' : 'InProgress', reason }), 'Trip execution status updated.')}>{booking.tripStatus === 'InProgress' ? 'Complete trip' : 'Start trip'}</button>}
+    </section>
+    <section className="erp-card"><h2>Refund history</h2>{detail.refunds.length === 0 && <p>No refund operations recorded.</p>}{can('refunds.execute') && detail.liveGateway && <Toggle label="I understand that executing an approved refund below will return real money through the live Razorpay account." value={liveConfirmed} onChange={setLiveConfirmed} />}{detail.refunds.map(refund => <div className="erp-row" key={refund.id}><strong>{money(refund.amountPaise / 100)} · {refund.state}</strong><p>{refund.purpose} · {refund.reason}</p>{refund.providerRefundId && <p className="text-sm">{refund.providerRefundId}</p>}<div className="erp-actions">{refund.state === 'Requested' && can('refunds.approve') && <><button className="erp-button" disabled={busy || reasonRequired} onClick={() => void run(() => decideRefund(refund.id, refund.revision, reason, true), 'Refund independently approved.')}>Approve refund</button><button className="erp-button secondary" disabled={busy || reasonRequired} onClick={() => void run(() => decideRefund(refund.id, refund.revision, reason, false), 'Refund rejected.')}>Reject refund</button></>}{['Approved', 'Executing'].includes(refund.state) && can('refunds.execute') && <button className="erp-button danger" disabled={busy || detail.liveGateway && !liveConfirmed} onClick={() => void run(() => executeRefund(refund.id, liveConfirmed), 'Refund operation synchronized with Razorpay.')}>{refund.state === 'Executing' ? 'Reconcile and retry same refund' : 'Execute approved refund'}</button>}</div></div>)}</section>
+    <section className="erp-card"><h2>Booking history</h2>{detail.history.length === 0 && <p>No versioned finance transitions recorded for this historical booking.</p>}{detail.history.map(event => <p className="mt-3" key={event.id}><strong>{event.action}</strong> · {new Date(event.createdAt).toLocaleString()}<br />{event.reason}</p>)}</section>
+  </div>;
+}

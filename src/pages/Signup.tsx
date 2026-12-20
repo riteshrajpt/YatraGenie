@@ -4,7 +4,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch, RootState } from '../store';
 import { registerUser } from '../store/authSlice';
 import { toast } from 'react-toastify';
-import { Eye, EyeOff, User, Mail, Lock, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, User, Mail, Lock, ShieldCheck, ArrowRight, Check } from 'lucide-react';
+
+const inputClass =
+  'w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-3 focus:ring-blue-500/15 focus:border-blue-600 outline-none transition-all';
 
 const Signup: React.FC = () => {
   const [userName, setUserName] = useState('');
@@ -12,7 +15,7 @@ const Signup: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  
+
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const { loading } = useSelector((state: RootState) => state.auth);
@@ -28,7 +31,7 @@ const Signup: React.FC = () => {
     try {
       const resultAction = await dispatch(registerUser({ email, password }));
       if (registerUser.fulfilled.match(resultAction)) {
-        navigate('/');
+        navigate('/login');
       }
     } catch (err) {
       console.error('Signup error:', err);
@@ -36,145 +39,158 @@ const Signup: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center bg-slate-50 relative overflow-hidden px-4 py-12">
-      {/* Decorative Elements */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
-         <div className="absolute top-[10%] right-[10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-[120px] opacity-60" />
-         <div className="absolute bottom-[10%] left-[10%] w-[40%] h-[40%] bg-amber-50 rounded-full blur-[120px] opacity-40" />
-      </div>
+    <div className="min-h-[calc(100vh-86px)] flex items-center justify-center bg-[#f7f9fc] px-4 py-12">
+      <div className="w-full max-w-4xl grid lg:grid-cols-12 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        {/* Left brand panel */}
+        <div className="lg:col-span-5 bg-[#13243b] p-8 sm:p-10 text-white flex flex-col justify-between">
+          <div>
+            <p className="text-xs font-semibold tracking-widest uppercase text-amber-300 mb-4">
+              YatraGenie
+            </p>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight mb-4">
+              Plan your next trip with ease.
+            </h1>
+            <p className="text-sm text-slate-300 leading-relaxed mb-8">
+              Create an account to save wishlists, review clear itineraries, and book packages or vehicles securely.
+            </p>
 
-      <div className="w-full max-w-5xl relative z-10 flex flex-col lg:flex-row bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/10 border border-slate-100 overflow-hidden">
-        
-        {/* Left Side: Branding/Info */}
-        <div className="lg:w-5/12 bg-blue-900 p-12 text-white flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_0%_0%,rgba(59,130,246,0.4),transparent)]" />
-          
-          <div className="relative z-10">
-            <Link to="/" className="flex items-center gap-2 text-2xl font-black tracking-tight mb-12">
-              <span className="bg-white/10 p-2 rounded-xl">🧞</span>
-              <span>YatraGenie</span>
-            </Link>
-            
-            <h2 className="text-4xl font-black leading-tight mb-6">Start Your <br /><span className="text-blue-400">Next Adventure</span> With Us.</h2>
-            <p className="text-blue-200/70 font-medium text-lg leading-relaxed mb-10">Join 50,000+ travelers who trust YatraGenie for their premium transportation and holiday needs.</p>
-            
-            <div className="space-y-6">
+            <ul className="space-y-3.5 text-sm text-slate-200">
               {[
-                'Access to Elite Vehicle Fleet',
-                'Exclusive Member-Only Packages',
-                '24/7 Roadside Assistance',
-                'Secure & Instant Bookings'
-              ].map((text, i) => (
-                <div key={i} className="flex items-center gap-3 group">
-                  <div className="bg-blue-500/20 p-1 rounded-full group-hover:bg-blue-500/40 transition-colors">
-                    <CheckCircle2 size={18} className="text-blue-400" />
-                  </div>
-                  <span className="font-bold text-sm text-blue-100">{text}</span>
-                </div>
+                'Curated holiday packages',
+                'Flexible vehicle rentals',
+                'Clear pricing & policies upfront',
+                'Dedicated trip support',
+              ].map((text) => (
+                <li key={text} className="flex items-center gap-3">
+                  <span className="w-5 h-5 rounded-full bg-white/10 text-amber-300 flex items-center justify-center shrink-0">
+                    <Check size={13} strokeWidth={2.5} />
+                  </span>
+                  <span>{text}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
-          <div className="relative z-10 mt-12 pt-8 border-t border-white/10">
-            <p className="text-xs font-black text-blue-300 uppercase tracking-widest">Global Travel Partner</p>
-          </div>
+          <p className="text-xs text-slate-400 mt-10 pt-6 border-t border-white/10">
+            Secure checkout powered by Razorpay
+          </p>
         </div>
 
-        {/* Right Side: Form */}
-        <div className="lg:w-7/12 p-12 lg:p-16">
-          <div className="mb-10">
-            <h3 className="text-3xl font-black text-slate-900 tracking-tight mb-2">Create Credentials</h3>
-            <p className="text-slate-500 font-medium">Please enter your details to initialize your account.</p>
+        {/* Right form panel */}
+        <div className="lg:col-span-7 p-8 sm:p-10">
+          <div className="mb-7">
+            <h2 className="text-2xl font-bold text-[#13243b] tracking-tight">Create account</h2>
+            <p className="text-sm text-slate-500 mt-1">Fill in your details to get started.</p>
           </div>
 
-          <form onSubmit={handleSignup} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2 md:col-span-2">
-              <label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Full Identity</label>
+          <form onSubmit={handleSignup} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="signup-name" className="block text-sm font-semibold text-slate-700">
+                Full name
+              </label>
               <div className="relative group">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input 
-                  type="text" 
-                  value={userName} 
-                  onChange={(e) => setUserName(e.target.value)} 
-                  placeholder="John Doe"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-4 text-slate-900 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium" 
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
+                <input
+                  id="signup-name"
+                  type="text"
+                  autoComplete="name"
+                  value={userName}
+                  onChange={(e) => setUserName(e.target.value)}
+                  placeholder="Your full name"
+                  className={inputClass}
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-2 md:col-span-2">
-              <label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Email Address</label>
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="signup-email" className="block text-sm font-semibold text-slate-700">
+                Email
+              </label>
               <div className="relative group">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input 
-                  type="email" 
-                  value={email} 
-                  onChange={(e) => setEmail(e.target.value)} 
-                  placeholder="traveler@world.com"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-4 text-slate-900 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium" 
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
+                <input
+                  id="signup-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={inputClass}
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Password</label>
+            <div className="space-y-1.5">
+              <label htmlFor="signup-password" className="block text-sm font-semibold text-slate-700">
+                Password
+              </label>
               <div className="relative group">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input 
-                  type={showPassword ? "text" : "password"} 
-                  value={password} 
-                  onChange={(e) => setPassword(e.target.value)} 
-                  placeholder="••••••••"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-12 py-4 text-slate-900 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium" 
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
+                <input
+                  id="signup-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create password"
+                  className={`${inputClass} pr-10`}
                   required
                 />
-                <button 
+                <button
                   type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 p-1"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-lg"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Verify</label>
+            <div className="space-y-1.5">
+              <label htmlFor="signup-confirm" className="block text-sm font-semibold text-slate-700">
+                Confirm password
+              </label>
               <div className="relative group">
-                <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={20} />
-                <input 
-                  type={showPassword ? "text" : "password"} 
-                  value={confirmPassword} 
-                  onChange={(e) => setConfirmPassword(e.target.value)} 
-                  placeholder="••••••••"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-4 text-slate-900 focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium" 
+                <ShieldCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
+                <input
+                  id="signup-confirm"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Repeat password"
+                  className={inputClass}
                   required
                 />
               </div>
             </div>
 
-            <div className="md:col-span-2 pt-4">
-              <button 
-                type="submit" 
-                disabled={loading} 
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-blue-600/30 transition-all transform hover:-translate-y-1 active:scale-95 flex items-center justify-center gap-3"
+            <div className="sm:col-span-2 pt-3">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-[#2463eb] hover:bg-[#1d4ed8] disabled:opacity-60 text-white py-3 rounded-xl font-semibold text-sm shadow-sm hover:shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? (
-                  <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 ) : (
-                  <>Create My Account <ArrowRight size={20} /></>
+                  <>
+                    Create account <ArrowRight size={17} />
+                  </>
                 )}
               </button>
             </div>
           </form>
 
-          <div className="mt-10 text-center">
-            <p className="text-slate-400 font-bold text-sm">
-              Already have an account? <Link to="/login" className="text-blue-600 hover:text-blue-500 font-black ml-1 transition-colors">Authorize Entry</Link>
-            </p>
-          </div>
+          <p className="mt-7 pt-6 border-t border-slate-100 text-center text-sm text-slate-600">
+            Already have an account?{' '}
+            <Link to="/login" className="text-blue-600 hover:text-blue-700 font-semibold">
+              Sign in
+            </Link>
+          </p>
         </div>
       </div>
     </div>

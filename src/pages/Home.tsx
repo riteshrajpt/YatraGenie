@@ -1,212 +1,43 @@
-import React, { useState, useEffect } from 'react';
-import { getVehicles, getPackages } from '../api/inventory';
-import type { Vehicle, TravelPackage } from '../types';
-import { 
-  MapPin, 
-  Search, 
-  ArrowRight,
-  Star,
-  Users,
-  Fuel,
-  ShieldCheck,
-  Calendar,
-  Zap
-} from 'lucide-react';
-import { Link } from 'react-router-dom';
-
-const Home: React.FC = () => {
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [packages, setPackages] = useState<TravelPackage[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [vRes, pRes] = await Promise.all([getVehicles(), getPackages()]);
-        if (vRes.success) setVehicles(vRes.data);
-        if (pRes.success) setPackages(pRes.data);
-      } catch (err) {
-        console.error('Connection issues detected.');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
-  return (
-    <div className="bg-[#f8fafc] min-h-screen pb-20">
-      {/* Immersive Hero Section - Responsive Adjustments */}
-      <section className="relative min-h-[85vh] flex items-center justify-center overflow-hidden pt-20">
-        <div className="absolute inset-0 z-0">
-          <img 
-            src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80" 
-            alt="Travel Hero" 
-            className="w-full h-full object-cover scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-transparent" />
-        </div>
-
-        <div className="container mx-auto px-6 relative z-10 text-center text-white">
-          <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-2 rounded-full border border-white/30 mb-8">
-            <span className="w-2 h-2 bg-orange-500 rounded-full animate-pulse" /> 
-            <span className="text-[10px] md:text-xs font-black uppercase tracking-widest">Global Travel Partner</span>
-          </div>
-          <h1 className="text-4xl sm:text-6xl md:text-8xl font-black mb-6 tracking-tight leading-tight md:leading-tight">
-            Explore the World <br />
-            <span className="text-blue-400">With YatraGenie.</span>
-          </h1>
-          <p className="text-base sm:text-xl md:text-2xl text-white/90 font-medium max-w-2xl mx-auto mb-12">
-            Premium vehicle rentals and curated travel packages for your next unforgettable journey.
-          </p>
-
-          {/* Floating Search Bar - Responsive Stacking */}
-          <div className="max-w-4xl mx-auto bg-white p-2 md:p-3 rounded-[2rem] md:rounded-[2.5rem] shadow-2xl shadow-blue-900/20 border border-slate-100">
-            <div className="flex flex-col md:grid md:grid-cols-3 gap-2">
-              <div className="flex items-center gap-3 px-6 py-4 border-b md:border-b-0 md:border-r border-slate-100">
-                <MapPin className="text-blue-600 shrink-0" size={24} />
-                <div className="text-left w-full">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Destination</p>
-                  <input type="text" placeholder="Where to?" className="text-sm font-bold text-slate-900 outline-none w-full bg-transparent" />
-                </div>
-              </div>
-              <div className="flex items-center gap-3 px-6 py-4 border-b md:border-b-0 md:border-r border-slate-100">
-                <Calendar className="text-blue-600 shrink-0" size={24} />
-                <div className="text-left w-full">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Date Range</p>
-                  <input type="text" placeholder="Select dates" className="text-sm font-bold text-slate-900 outline-none w-full bg-transparent" />
-                </div>
-              </div>
-              <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-[1.5rem] md:rounded-[2rem] font-black py-4 px-8 shadow-xl shadow-blue-600/30 transition-all flex items-center justify-center gap-3">
-                <Search size={20} />
-                Search Genie
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Immersive Grid: Travel Packages */}
-      <section className="container mx-auto px-6 py-20 md:py-32">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-6">
-          <div>
-            <span className="text-blue-600 font-black text-xs uppercase tracking-[0.3em] mb-4 block">Recommended for you</span>
-            <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight leading-none">Global Packages.</h2>
-          </div>
-          <Link to="/packages" className="text-blue-600 font-bold flex items-center gap-2 hover:gap-4 transition-all text-sm md:text-base">
-            See all packages <ArrowRight size={20} />
-          </Link>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center py-20"><div className="w-10 h-10 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin" /></div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
-            {packages.slice(0, 3).map((pkg) => (
-              <div key={pkg.id} className="group bg-white rounded-[2.5rem] md:rounded-[3rem] overflow-hidden shadow-2xl shadow-slate-200/50 border border-slate-100 hover:shadow-blue-900/10 transition-all duration-500 md:hover:-translate-y-2 flex flex-col">
-                <div className="aspect-[16/10] overflow-hidden relative">
-                  <img src={pkg.destination?.primaryImage?.storageUrl || "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=800&q=80"} alt={pkg.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-110 transition-transform duration-1000" />
-                  <div className="absolute top-4 md:top-6 left-4 md:left-6 px-3 md:px-4 py-1.5 md:py-2 bg-white/20 backdrop-blur-xl rounded-2xl border border-white/30 shadow-lg">
-                    <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-white flex items-center gap-2 drop-shadow-md">
-                       <Star size={12} className="text-orange-400 fill-orange-400 animate-pulse" /> 4.9 (2k+)
-                    </span>
-                  </div>
-                  <div className="absolute bottom-4 md:bottom-6 right-4 md:right-6 opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-500">
-                     <div className="bg-blue-600 text-white p-2.5 md:p-3 rounded-xl shadow-2xl shadow-blue-600/50">
-                        <Zap size={18} className="fill-white" />
-                     </div>
-                  </div>
-                </div>
-                <div className="p-6 md:p-10 flex-1 flex flex-col">
-                  <div className="flex justify-between items-start mb-6">
-                    <div className="max-w-[70%]">
-                      <h3 className="text-xl md:text-2xl font-black text-slate-900 tracking-tighter leading-snug group-hover:text-blue-600 transition-colors">{pkg.title}</h3>
-                      <p className="text-[9px] md:text-[10px] font-black text-slate-400 mt-2 flex items-center gap-1.5 uppercase tracking-widest">
-                        <MapPin size={12} className="text-blue-600" /> {pkg.destination?.name || 'Global Destination'}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                       <span className="text-xl md:text-2xl font-black text-blue-600 tracking-tighter block leading-none">₹{pkg.basePrice.toLocaleString()}</span>
-                       <span className="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">From Rate</span>
-                    </div>
-                  </div>
-                  <div className="mt-auto flex items-center justify-between pt-6 md:pt-8 border-t border-slate-50">
-                    <div className="flex items-center gap-3 md:gap-4">
-                       <span className="flex items-center gap-1.5 md:gap-2 text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                          <Users size={14} className="text-blue-600" /> {pkg.maxCapacity} Max
-                       </span>
-                       <span className="flex items-center gap-1.5 md:gap-2 text-[9px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                          <Calendar size={14} className="text-blue-600" /> {pkg.durationDays} Days
-                       </span>
-                    </div>
-                    <Link to={`/package/${pkg.id}`} className="w-10 h-10 md:w-12 md:h-12 bg-blue-50 text-blue-600 rounded-2xl hover:bg-blue-600 hover:text-white transition-all shadow-inner flex items-center justify-center">
-                      <ArrowRight size={20} />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Fleet Section: Dynamic Rental Cards */}
-      <section className="bg-blue-950 py-20 md:py-32 text-white relative overflow-hidden">
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-blue-600 rounded-full blur-[160px] opacity-30" />
-        <div className="container mx-auto px-6 relative z-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-20 gap-8 text-center md:text-left">
-            <div>
-              <span className="text-blue-400 font-black text-[10px] md:text-xs uppercase tracking-[0.4em] mb-4 block">Fleet Inventory</span>
-              <h2 className="text-3xl md:text-5xl font-black tracking-tight leading-none">Premium Rentals.</h2>
-              <p className="text-blue-200/60 mt-6 max-w-xl text-base md:text-lg">Meticulously maintained, professional-grade transportation for every terrain.</p>
-            </div>
-            <Link to="/" className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white px-8 py-4 rounded-[1.5rem] md:rounded-[2.5rem] font-black shadow-2xl transition-all uppercase tracking-widest text-[10px] md:text-xs text-center">
-              View All Vehicles
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-            {vehicles.slice(0, 4).map((vehicle) => (
-              <div key={vehicle.id} className="group bg-white/5 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-[3rem] p-6 md:p-8 hover:bg-white/10 transition-all relative overflow-hidden flex flex-col md:hover:-translate-y-2 duration-500">
-                <div className="aspect-[16/10] bg-white/5 rounded-[1.5rem] md:rounded-[2rem] mb-6 md:mb-8 overflow-hidden">
-                   <img src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80" alt={vehicle.modelName} className="w-full h-full object-cover grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-110 transition-all duration-1000" />
-                </div>
-                <h4 className="text-xl md:text-2xl font-black tracking-tighter mb-2 group-hover:text-blue-400 transition-colors">{vehicle.modelName}</h4>
-                <div className="flex items-center gap-4 mb-6 md:mb-8 text-blue-200/50">
-                   <span className="flex items-center gap-2 text-[9px] md:text-[10px] font-black uppercase tracking-widest"><Fuel size={14} className="text-blue-400" /> {vehicle.category?.name || 'Asset'}</span>
-                   <span className="flex items-center gap-2 text-[9px] md:text-[10px] font-black uppercase tracking-widest"><Users size={14} className="text-blue-400" /> 5 Seater</span>
-                </div>
-                <div className="mt-auto flex items-center justify-between pt-6 md:pt-8 border-t border-white/10">
-                   <div className="text-left">
-                     <span className="text-xl md:text-2xl font-black text-white tracking-tighter block leading-none">₹{vehicle.category?.baseRatePerDay || 0}</span>
-                     <span className="text-[8px] md:text-[9px] font-black text-blue-200/40 uppercase tracking-widest mt-1">Per Day</span>
-                   </div>
-                   <Link to={`/book/vehicle/${vehicle.id}`} className="bg-blue-600 w-10 h-10 md:w-12 md:h-12 rounded-2xl shadow-xl shadow-blue-600/30 hover:bg-blue-500 transition-all flex items-center justify-center">
-                     <ArrowRight size={20} />
-                   </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Trust & Support Section - Responsive Padding */}
-      <section className="container mx-auto px-6 py-20 md:py-32 text-center">
-         <div className="bg-blue-50 rounded-[3rem] md:rounded-[4rem] p-10 md:p-24 relative overflow-hidden border border-blue-100">
-            <div className="absolute top-0 right-0 p-12 text-blue-100 opacity-20 md:opacity-100"><ShieldCheck size={200} /></div>
-            <div className="relative z-10 max-w-3xl mx-auto">
-               <h3 className="text-3xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-6 md:mb-8">Ready to Start Your <br />Next Journey?</h3>
-               <p className="text-sm md:text-lg text-slate-500 font-medium mb-10 md:mb-12">Join over 100,000+ happy travelers who trust YatraGenie for their annual holidays and daily commutes.</p>
-               <div className="flex flex-col sm:flex-row justify-center gap-4 md:gap-6">
-                  <Link to="/packages" className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 md:py-5 rounded-[1.5rem] md:rounded-[2.5rem] font-black text-base md:text-lg shadow-2xl shadow-blue-600/30 transition-all active:scale-95 flex items-center justify-center">Book Now</Link>
-                  <button className="bg-white hover:bg-slate-100 text-slate-900 px-10 py-4 md:py-5 rounded-[1.5rem] md:rounded-[2.5rem] font-black text-base md:text-lg shadow-xl shadow-slate-200 transition-all">Contact Expert</button>
-               </div>
-            </div>
-         </div>
-      </section>
-    </div>
-  );
-};
-
-export default Home;
+import { useEffect, useState } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Compass, CarFront, MapPin, CalendarDays, Search, ShieldCheck, Headphones, Heart, Mountain, Waves, Trees, Luggage, Sparkles, Check } from 'lucide-react';
+import { getPackages, getVehicles } from '../api/inventory';
+import { usePublicSiteQuery, siteMedia } from '../api/site';
+import type { SiteDraft, SiteSection, SiteIcon } from '../api/site';
+import { sbGetDestinations } from '../api/supabaseCore';
+import type { Destination, TravelPackage, Vehicle } from '../types';
+const icons = { Compass, Car: CarFront, MapPin, ShieldCheck, Headphones, Heart, Mountain, Waves, Trees, Luggage, Sparkles };
+const price = (value: number) => value.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+function Icon({ name, size = 22 }: { name: SiteIcon; size?: number }) { const Component = icons[name] || Compass; return <Component size={size} />; }
+function SectionHeading({ section }: { section: SiteSection }) { return <div className="yg-section-heading"><div>{section.kicker && <p className="yg-eyebrow"><span />{section.kicker}</p>}<h2>{section.title} {section.emphasis && <em>{section.emphasis}</em>}</h2></div><div className="yg-heading-aside">{section.description && <p className="yg-dynamic-text">{section.description}</p>}{section.linkUrl && <Link className="yg-outline-link" to={section.linkUrl}>{section.linkLabel}<Compass size={17} /></Link>}</div></div>; }
+function SearchPanel({ section, setFleetQuery }: { section: SiteSection; setFleetQuery: (value: string) => void }) {
+  const [mode, setMode] = useState<'journeys' | 'rentals'>('journeys'); const [query, setQuery] = useState(''); const [date, setDate] = useState(''); const navigate = useNavigate();
+  const [today] = useState(() => new Date(Date.now() + 19800000).toISOString().slice(0, 10));
+  function submit(event: FormEvent) { event.preventDefault(); if (mode === 'journeys') navigate(`/packages?q=${encodeURIComponent(query.trim())}&date=${date}`); else { setFleetQuery(query.trim()); document.getElementById('fleet')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
+  function keyboard(event: KeyboardEvent<HTMLDivElement>) { if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); const next = event.key === 'Home' ? 'journeys' : event.key === 'End' ? 'rentals' : mode === 'journeys' ? 'rentals' : 'journeys'; setMode(next); document.getElementById(`${section.key}-${next}`)?.focus(); }
+  return <div className="yg-shell yg-search-wrap"><div className="yg-search-box"><div className="yg-search-tabs" role="tablist" aria-label="Choose trip type" onKeyDown={keyboard}>{(['journeys', 'rentals'] as const).map(m => <button key={m} id={`${section.key}-${m}`} type="button" role="tab" tabIndex={mode === m ? 0 : -1} aria-selected={mode === m} aria-controls={`${section.key}-form`} onClick={() => setMode(m)}>{m === 'journeys' ? <Compass size={18} /> : <CarFront size={18} />}{m === 'journeys' ? 'Holiday packages' : 'Vehicle rentals'}</button>)}<span>{section.title}</span></div><form className="yg-search-form" id={`${section.key}-form`} role="tabpanel" aria-labelledby={`${section.key}-${mode}`} onSubmit={submit}><label className="yg-search-field"><MapPin size={22} /><span><span className="yg-field-label">{mode === 'journeys' ? 'DESTINATION' : 'VEHICLE OR CATEGORY'}</span><input aria-label={mode === 'journeys' ? 'Destination' : 'Vehicle or category'} placeholder={mode === 'journeys' ? 'Where do you want to go?' : 'Search model or category'} value={query} onChange={e => setQuery(e.target.value)} /></span></label><label className="yg-search-field yg-search-date"><CalendarDays size={22} /><span><span className="yg-field-label">TRAVEL DATE</span><input aria-label="Travel date" type="date" min={today} value={date} onChange={e => setDate(e.target.value)} /></span></label><button className="yg-button yg-search-submit"><Search size={19} />{mode === 'journeys' ? 'Find journeys' : 'Explore vehicles'}</button></form></div></div>;
+}
+function PackageCard({ trip }: { trip: TravelPackage }) { return <Link to={`/package/${trip.id}`} className="yg-trip-card"><div className="yg-trip-photo">{trip.destination?.primaryImage?.storageUrl ? <img loading="lazy" src={trip.destination.primaryImage.storageUrl} alt={trip.destination.name || trip.title} /> : <div className="flex items-center justify-center h-full bg-slate-100"><Compass size={40} aria-label="Package photo not provided" /></div>}<span className="yg-trip-duration"><CalendarDays size={15} />{trip.durationDays} {trip.durationDays === 1 ? 'day' : 'days'}</span><span className="yg-trip-explore"><Compass size={22} /></span></div><div className="yg-trip-details">{trip.destination?.name && <p className="yg-trip-location"><MapPin size={14} />{trip.destination.name}</p>}<h3>{trip.title}</h3><p className="yg-trip-description">{trip.description}</p><div className="yg-trip-bottom"><span>From <strong>{price(trip.basePrice)}</strong><small>per traveler · before tax</small></span><span className="yg-text-link">View journey</span></div></div></Link>; }
+export default function Home({ previewContent }: { previewContent?: SiteDraft } = {}) {
+  const { data, error: contentError, isLoading: contentLoading, refetch } = usePublicSiteQuery(undefined, { skip: !!previewContent });
+  const content = previewContent || data?.content;
+  const [packages, setPackages] = useState<TravelPackage[]>([]); const [vehicles, setVehicles] = useState<Vehicle[]>([]); const [destinations, setDestinations] = useState<Destination[]>([]); const [loading, setLoading] = useState(true); const [inventoryError, setInventoryError] = useState(false); const [fleetQuery, setFleetQuery] = useState('');
+  useEffect(() => { let active = true; Promise.all([getPackages(), getVehicles(), sbGetDestinations()]).then(([p, v, d]) => { if (active) { setPackages(p.data.filter(p => p.isAvailable)); setVehicles(v.data.filter(v => v.isAvailable)); setDestinations(d.data); } }).catch(() => { if (active) setInventoryError(true); }).finally(() => { if (active) setLoading(false); }); return () => { active = false; }; }, []);
+  if (contentLoading && !previewContent) return <p className="yg-shell p-12" role="status">Loading your travel home…</p>;
+  if (!content) return <div className="yg-shell p-12"><h1 className="text-3xl mb-5">Explore travel</h1><p role="alert">{contentError ? 'Website content is temporarily unavailable.' : 'Website content has not been published.'}</p><div className="erp-actions"><Link className="yg-button" to="/packages">Browse available journeys</Link><button className="erp-button secondary" onClick={() => void refetch()}>Retry content</button></div></div>;
+  const visible = previewContent ? content.sections.filter(s => s.enabled).sort((a, b) => a.displayOrder - b.displayOrder) : content.sections;
+  const filteredVehicles = vehicles.filter(v => `${v.modelName} ${v.category?.name || ''}`.toLowerCase().includes(fleetQuery.toLowerCase()));
+  return <div className="yg-home">{visible.map(section => {
+    if (section.kind === 'Hero') return <section className="yg-hero" key={section.key} aria-label={section.title}>{section.imageUrl && <img className="yg-hero-image" src={siteMedia(section.imageUrl)} alt="" fetchPriority="high" />}<div className="yg-hero-shade" /><div className="yg-shell yg-hero-content"><div className="yg-hero-eyebrow"><span />{section.kicker}</div><h1>{section.title}<br /><em>{section.emphasis}</em></h1><p className="yg-dynamic-text">{section.description}</p>{section.linkUrl && <Link className="yg-hero-link" to={section.linkUrl}><span className="yg-hero-link-icon"><Compass size={19} /></span>{section.linkLabel}</Link>}</div></section>;
+    if (section.kind === 'SearchPanel') return <SearchPanel key={section.key} section={section} setFleetQuery={setFleetQuery} />;
+    if (section.kind === 'PackageGrid') { const selectedIds = section.items.filter(i => i.packageId).map(i => i.packageId); const selectedPackages = (selectedIds.length ? packages.filter(p => selectedIds.includes(p.id)) : packages).slice(0, 6); return <section className="yg-shell yg-journeys" key={section.key} id={section.key}><SectionHeading section={section} />{loading ? <div className="yg-trip-grid" aria-label="Loading journeys" aria-busy="true">{[0, 1, 2].map(i => <div className="yg-loading-card" key={i} />)}</div> : selectedPackages.length > 0 ? <div className="yg-trip-grid">{selectedPackages.map(p => <PackageCard key={p.id} trip={p} />)}</div> : <p className="erp-notice">{inventoryError ? 'The catalog is temporarily unavailable. Please retry shortly.' : 'No available journeys are published in this selection yet.'}</p>}</section>; }
+    if (section.kind === 'Inspiration') return <section className="yg-shell yg-journeys" key={section.key}><SectionHeading section={section} /><div className="yg-inspiration-grid">{section.items.map((item, index) => <Link className="yg-inspiration-card" key={index} to={item.linkUrl || '/packages'}>{item.imageUrl && <img src={siteMedia(item.imageUrl)} alt="" loading="lazy" />}<div className="yg-inspiration-shade" /><span className="yg-inspiration-label"><Icon name={item.icon} size={16} />{item.title}</span><div className="yg-inspiration-copy"><span>TRAVEL INSPIRATION</span><h3>{item.body}</h3><span className="yg-inspiration-discover">Explore journeys<Compass size={18} /></span></div></Link>)}</div></section>;
+    if (section.kind === 'Fleet') return <section className="yg-fleet" id="fleet" key={section.key}><div className="yg-shell"><div className="yg-fleet-feature"><div className="yg-fleet-copy"><p className="yg-eyebrow yg-eyebrow--light"><span />{section.kicker}</p><h2>{section.title}<br /><em>{section.emphasis}</em></h2><p className="yg-fleet-intro">{section.description}</p><ul className="yg-fleet-benefits">{section.items.map((i, n) => <li key={n}><Check size={17} />{i.title}</li>)}</ul>{section.linkUrl && <Link className="yg-button yg-button--white" to={section.linkUrl}>{section.linkLabel}<CarFront size={19} /></Link>}</div>{section.imageUrl && <div className="yg-fleet-photo"><img src={siteMedia(section.imageUrl)} alt="" loading="lazy" /></div>}</div><div className="yg-fleet-list-heading"><h3>Vehicle inventory</h3>{fleetQuery && <button onClick={() => setFleetQuery('')}>Clear “{fleetQuery}” filter</button>}</div>{loading ? <p role="status">Loading vehicles…</p> : filteredVehicles.length > 0 ? <div className="yg-vehicle-grid">{filteredVehicles.map(v => <article className="yg-vehicle-card" key={v.id}><div className="yg-vehicle-top"><span className="yg-vehicle-icon"><CarFront size={32} /></span><span>{v.isSelfDrive ? 'Self-drive' : 'With driver'}</span></div><p>{v.category?.name}</p><h4>{v.modelName}</h4><div className="yg-vehicle-bottom"><span>Whole-vehicle rental<small>Review route fare and policies before payment</small></span><Link to={`/book/vehicle/${v.id}`} aria-label={`View routes for ${v.modelName}`}><Compass size={20} /></Link></div></article>)}</div> : <p className="py-5">{inventoryError ? 'Vehicle inventory is temporarily unavailable.' : fleetQuery ? 'No vehicles match your search.' : 'No vehicles are currently published for booking.'}</p>}</div></section>;
+    if (section.kind === 'ValueProps') return <section className="yg-shell yg-why-section" key={section.key}><div className="yg-why-heading"><p className="yg-eyebrow">{section.kicker}</p><h2>{section.title} <em>{section.emphasis}</em></h2><p>{section.description}</p></div>{section.items.map((item, i) => <article className="yg-why-item" key={i}><span><Icon name={item.icon} /></span><h3>{item.title}</h3><p>{item.body}</p></article>)}</section>;
+    if (section.kind === 'CallToAction') return <section className="yg-shell yg-last-call" key={section.key}><div><p className="yg-eyebrow">{section.kicker}</p><h2>{section.title}<br /><em>{section.emphasis}</em></h2><p>{section.description}</p>{section.linkUrl && <Link className="yg-button" to={section.linkUrl}>{section.linkLabel}<Headphones size={18} /></Link>}</div><div className="yg-last-call-art" aria-hidden="true"><div className="yg-orbit yg-orbit-one" /><div className="yg-orbit yg-orbit-two" /><div className="yg-orbit yg-orbit-three" /><div className="yg-orbit-center"><Compass size={58} strokeWidth={1.1} /></div><span className="yg-orbit-pin"><MapPin size={28} /></span><span className="yg-orbit-bag"><Luggage size={26} /></span><span className="yg-orbit-spark"><Sparkles size={24} /></span></div></section>;
+    if (section.kind === 'Faq') return <section className="yg-shell yg-journeys" key={section.key}><SectionHeading section={section} />{section.items.map((i, n) => <details className="erp-card" key={n}><summary className="font-bold">{i.title}</summary><p className="erp-preview mt-4">{i.body}</p></details>)}</section>;
+    if (section.kind === 'DestinationGrid') return destinations.length > 0 && <section className="yg-shell yg-journeys" key={section.key}><SectionHeading section={section} /><div className="yg-trip-grid">{destinations.map(d => <Link key={d.id} to={`/packages?q=${encodeURIComponent(d.name)}`} className="yg-trip-card"><div className="yg-trip-details"><p className="yg-trip-location"><MapPin size={16} />{d.region}</p><h3>{d.name}</h3><p>{d.description}</p></div></Link>)}</div></section>;
+    return null;
+  })}</div>;
+}

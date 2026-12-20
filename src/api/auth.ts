@@ -1,5 +1,4 @@
-import apiClient from './client';
-import type { ApiResponse } from '../types';
+import { sbLogin, sbRegister } from './supabaseCore';
 
 export interface AuthRequest {
   email: string;
@@ -11,15 +10,14 @@ export interface AuthResponse {
   user: {
     email: string;
     id: string;
+    roles: string[];
   };
 }
 
-export const register = async (data: AuthRequest): Promise<ApiResponse<AuthResponse>> => {
-  const response = await apiClient.post<ApiResponse<AuthResponse>>('/api/Auth/register', data);
-  return response.data;
+export const register = async (data: AuthRequest): Promise<{ message: string }> => {
+  return sbRegister(data);
 };
 
-export const login = async (data: AuthRequest): Promise<ApiResponse<AuthResponse>> => {
-  const response = await apiClient.post<ApiResponse<AuthResponse>>('/api/Auth/login', data);
-  return response.data;
+export const login = async (data: AuthRequest): Promise<AuthResponse> => {
+  return sbLogin(data);
 };

@@ -1,0 +1,10 @@
+import { readFile, writeFile } from 'node:fs/promises';
+const supplied = process.argv[2];
+if (!supplied) throw new Error('Usage: node scripts/configure-hosting.mjs https://YOUR-ACTUAL-SERVICE.onrender.com');
+const origin = new URL(supplied);
+if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('Use an HTTPS API origin without credentials, paths or query strings.');
+const path = new URL('../vercel.json', import.meta.url);
+const configuration = JSON.parse(await readFile(path, 'utf8'));
+configuration.rewrites = [{ source: '/api/:path*', destination: origin.origin + '/api/:path*' }, { source: '/uploads/:path*', destination: origin.origin + '/uploads/:path*' }, { source: '/(.*)', destination: '/index.html' }];
+await writeFile(path, JSON.stringify(configuration, null, 2) + '\n');
+process.stdout.write('Updated API and image proxy routes. Keep VITE_API_BASE_URL unset in Vercel.\n');

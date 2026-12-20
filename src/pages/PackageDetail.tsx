@@ -1,46 +1,86 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { getPackageById, postPackageReview } from '../api/inventory';
-import type { TravelPackage, Review } from '../types';
+import { getCatalogPackage, getDepartureContent } from '../api/catalog';
+import type { PublicPackage, PackageVersion } from '../api/catalog';
+import type { TravelPackage } from '../types';
+import { errorMessage } from '../api/errors';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import { toast } from 'react-toastify';
-import { 
-  Star, 
-  Clock, 
-  Users, 
-  ShieldCheck, 
-  ArrowLeft, 
+import {
+  Star,
+  Clock,
+  Users,
+  ArrowLeft,
   Send,
   MessageCircle,
   CheckCircle2,
-  Calendar
+  Calendar,
 } from 'lucide-react';
 
 const PackageDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const [pkg, setPkg] = useState<TravelPackage | null>(null);
+  const [catalog, setCatalog] = useState<PublicPackage | null>(null);
+  const [version, setVersion] = useState<PackageVersion | null>(null);
+  const [departureId, setDepartureId] = useState('');
+  const [contentLoading, setContentLoading] = useState(false);
+  const [contentError, setContentError] = useState('');
   const [loading, setLoading] = useState(true);
   const [reviewComment, setReviewComment] = useState('');
   const [rating, setRating] = useState(5);
   const { user } = useSelector((state: RootState) => state.auth);
 
-  useEffect(() => {
-    fetchPackage();
-  }, [id]);
-
-  const fetchPackage = async () => {
+  const fetchPackage = useCallback(async () => {
     if (!id) return;
     try {
-      setLoading(true);
       const response = await getPackageById(Number(id));
       if (response.success) setPkg(response.data);
     } catch (err) {
-      toast.error('Failed to load package details');
+      toast.error(errorMessage(err));
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getPackageById(Number(id)), getCatalogPackage(Number(id))])
+      .then(([response, published]) => {
+        if (active && response.success) {
+          setPkg(response.data);
+          setCatalog(published);
+          setVersion(published.version);
+        }
+      })
+      .catch((err) => toast.error(errorMessage(err)))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (!catalog || !departureId) return;
+    let active = true;
+    getDepartureContent(Number(departureId))
+      .then((content) => {
+        if (active) setVersion(content);
+      })
+      .catch((err) => {
+        if (active) setContentError(errorMessage(err));
+      })
+      .finally(() => {
+        if (active) setContentLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [departureId, catalog]);
 
   const handlePostReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,224 +94,426 @@ const PackageDetail: React.FC = () => {
       const response = await postPackageReview(Number(id), {
         userName: user.email,
         rating,
-        comment: reviewComment
+        comment: reviewComment,
       });
       if (response.success) {
         toast.success('Thank you for your feedback!');
         setReviewComment('');
-        fetchPackage(); // Refresh to show new comment
+        fetchPackage();
       }
     } catch (err) {
-      // For demo/dev purposes, if API isn't ready, we'll just local update
-      toast.info('Feedback recorded locally');
-      const mockReview: Review = {
-        id: Math.random(),
-        userName: user.email,
-        rating,
-        comment: reviewComment,
-        date: new Date().toLocaleDateString()
-      };
-      setPkg(prev => prev ? { ...prev, reviews: [mockReview, ...(prev.reviews || [])] } : null);
-      setReviewComment('');
+      toast.error(errorMessage(err));
     }
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-white"><div className="w-12 h-12 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin" /></div>;
-  if (!pkg) return <div className="min-h-screen flex items-center justify-center bg-white text-slate-500 font-bold">Package not found.</div>;
+  if (loading) {
+    return (
+      <div className="yg-page-loader" role="status">
+        <span className="yg-spinner" aria-hidden="true" />
+        Loading journey…
+      </div>
+    );
+  }
+  if (!pkg) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center bg-[#f7f9fc] text-slate-500 font-semibold">
+        Package not found.
+      </div>
+    );
+  }
+
+  const content = version?.content;
+  const selectedDeparture = catalog?.departures.find((d) => d.id === Number(departureId));
+  const requiresDeparture = !!catalog?.version?.content.requireScheduledDeparture;
+  const canBook =
+    !!catalog?.bookable && (!requiresDeparture || !!selectedDeparture) && !contentLoading && !contentError;
+  const mediaUrl = (value: string) => value;
+  const bookingUrl =
+    `/book/package/${pkg.id}?` +
+    new URLSearchParams(departureId ? { departureId } : { date: searchParams.get('date') || '' }).toString();
 
   return (
-    <div className="bg-white min-h-screen">
-      {/* Immersive Header Image */}
-      <div className="relative h-[50vh] overflow-hidden">
-        <img 
-          src="https://images.unsplash.com/photo-1506929113670-b429f1fbd9bf?auto=format&fit=crop&w=1920&q=80" 
-          alt={pkg.title} 
+    <div className="bg-[#f7f9fc] min-h-screen pb-16">
+      {/* Header Image */}
+      <div className="relative h-[44vh] min-h-[300px] overflow-hidden bg-[#13243b]">
+        <img
+          src={
+            pkg.destination?.primaryImage?.storageUrl ||
+            'https://images.unsplash.com/photo-1506929113670-b429f1fbd9bf?auto=format&fit=crop&w=1920&q=80'
+          }
+          alt={pkg.title}
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-white via-white/20 to-transparent" />
-        <Link to="/packages" className="absolute top-8 left-8 p-3 bg-white/90 backdrop-blur-md rounded-2xl shadow-xl hover:scale-105 transition-all">
-          <ArrowLeft size={20} className="text-slate-900" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#f7f9fc] via-transparent to-black/25" />
+        <Link
+          to="/packages"
+          aria-label="Back to packages"
+          className="absolute top-6 left-6 inline-flex items-center gap-2 px-3.5 py-2.5 bg-white/95 backdrop-blur-md rounded-xl shadow-sm text-sm font-semibold text-[#13243b] hover:bg-white transition-colors"
+        >
+          <ArrowLeft size={17} />
+          <span className="hidden sm:inline">All packages</span>
         </Link>
       </div>
 
-      <div className="container mx-auto px-6 -mt-32 relative z-10 pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          
+      <div className="yg-shell -mt-20 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
           {/* Main Content */}
-          <div className="lg:col-span-8">
-            <div className="bg-white p-10 rounded-[3rem] shadow-2xl shadow-slate-200 border border-slate-50">
-              <div className="flex flex-wrap items-center gap-3 mb-6">
-                <span className="px-4 py-1.5 bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-[0.2em] rounded-full border border-blue-100">
-                  Premium Category
+          <div className="lg:col-span-8 space-y-6">
+            <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
+              <div className="flex flex-wrap items-center gap-2.5 mb-4">
+                <span className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full border border-blue-100">
+                  {content?.tourType || 'Travel experience'}
                 </span>
-                <div className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 rounded-full border border-orange-100">
-                  <Star size={12} className="text-orange-500 fill-orange-500" />
-                  <span className="text-[10px] font-black text-orange-600">4.9 Explorer Rating</span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 text-xs font-semibold rounded-full border border-amber-100">
+                  <Star size={13} className="text-amber-500 fill-amber-500" />
+                  {pkg.reviews?.length
+                    ? `${(
+                        pkg.reviews.reduce((sum, review) => sum + review.rating, 0) / pkg.reviews.length
+                      ).toFixed(1)} rating`
+                    : 'No reviews yet'}
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-4xl font-bold text-[#13243b] tracking-tight mb-6 leading-tight">
+                {content?.title || pkg.title}
+              </h1>
+
+              <div className="flex flex-wrap gap-6 py-5 border-y border-slate-100 mb-7">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+                    <Clock size={20} />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">Duration</p>
+                    <p className="text-sm font-bold text-[#13243b]">
+                      {content?.days || pkg.durationDays} Days /{' '}
+                      {content?.nights ?? Math.max(0, pkg.durationDays - 1)} Nights
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
+                    <Users size={20} />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">Capacity</p>
+                    <p className="text-sm font-bold text-[#13243b]">
+                      Up to {selectedDeparture?.capacity ?? content?.defaultCapacity ?? pkg.maxCapacity} Travelers
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <h1 className="text-5xl font-black text-slate-900 tracking-tight mb-6 leading-tight">{pkg.title}</h1>
-              
-              <div className="flex flex-wrap gap-8 py-8 border-y border-slate-50 mb-10">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-blue-600"><Clock size={24} /></div>
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Duration</p>
-                    <p className="text-base font-bold text-slate-900">{pkg.durationDays} Days / {pkg.durationDays - 1} Nights</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-blue-600"><Users size={24} /></div>
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Capacity</p>
-                    <p className="text-base font-bold text-slate-900">Up to {pkg.maxCapacity} Travelers</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-blue-600"><ShieldCheck size={24} /></div>
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Insurance</p>
-                    <p className="text-base font-bold text-slate-900">Full Coverage Incl.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mb-12">
-                <h3 className="text-2xl font-black text-slate-900 mb-4">The Experience</h3>
-                <p className="text-slate-500 text-lg leading-relaxed font-medium">
-                  {pkg.description || "Embark on an extraordinary journey curated by YatraGenie. This exclusive package combines luxury, adventure, and cultural immersion to create memories that last a lifetime."}
+              <div className="mb-8">
+                <h2 className="text-lg font-bold text-[#13243b] mb-3">Overview</h2>
+                <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+                  {content?.overview || pkg.description}
                 </p>
               </div>
 
-              <div className="mb-12">
-                <h3 className="text-2xl font-black text-slate-900 mb-6 flex items-center gap-2"><CheckCircle2 className="text-emerald-500" /> Package Highlights</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {pkg.highlights?.map((h, i) => (
-                    <div key={i} className="flex items-center gap-3 p-4 bg-slate-50 border border-slate-100 rounded-2xl font-bold text-slate-700">
-                      <div className="w-2 h-2 bg-blue-600 rounded-full" />
-                      {h}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Comments / Reviews Section */}
-              <div className="pt-12 border-t border-slate-100">
-                <div className="flex items-center justify-between mb-10">
-                  <h3 className="text-3xl font-black text-slate-900 flex items-center gap-3">
-                    <MessageCircle size={32} className="text-blue-600" /> Traveler Voices
-                  </h3>
-                  <span className="text-sm font-bold text-slate-400 uppercase tracking-widest">{pkg.reviews?.length || 0} Comments</span>
-                </div>
-
-                {/* Comment Form */}
-                <div className="bg-slate-50 p-8 rounded-[2.5rem] border border-slate-100 mb-12 transform transition-all hover:shadow-xl hover:shadow-blue-900/5">
-                  <h4 className="text-lg font-black text-slate-900 mb-6">Share your thoughts</h4>
-                  <form onSubmit={handlePostReview} className="space-y-6">
-                    <div className="flex gap-4 items-center">
-                       <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Rate Experience:</p>
-                       <div className="flex gap-1">
-                         {[1,2,3,4,5].map(star => (
-                           <button 
-                            key={star} 
-                            type="button" 
-                            onClick={() => setRating(star)}
-                            className="transition-transform active:scale-125"
-                           >
-                             <Star size={24} className={star <= rating ? "fill-orange-500 text-orange-500" : "text-slate-300"} />
-                           </button>
-                         ))}
-                       </div>
-                    </div>
-                    <div className="relative">
-                      <textarea 
-                        value={reviewComment}
-                        onChange={(e) => setReviewComment(e.target.value)}
-                        placeholder={user ? "Write your experience here..." : "Please login to leave a comment"}
-                        disabled={!user}
-                        className="w-full bg-white border border-slate-200 rounded-[2rem] p-6 text-slate-900 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 min-h-[120px] font-medium transition-all"
-                      />
-                    </div>
-                    <button 
-                      type="submit" 
-                      disabled={!user || !reviewComment.trim()}
-                      className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-black py-4 px-10 rounded-[2rem] shadow-xl shadow-blue-600/30 transition-all flex items-center gap-3 active:scale-95"
-                    >
-                      Post Comment <Send size={18} />
-                    </button>
-                  </form>
-                </div>
-
-                {/* Reviews List */}
-                <div className="space-y-8">
-                  {pkg.reviews && pkg.reviews.length > 0 ? (
-                    pkg.reviews.map((rev) => (
-                      <div key={rev.id} className="flex gap-6 items-start animate-in fade-in slide-in-from-bottom duration-500">
-                        <div className="w-14 h-14 bg-blue-900 rounded-[1.5rem] flex items-center justify-center text-white font-black text-lg shadow-lg">
-                          {rev.userName.charAt(0).toUpperCase()}
+              {(content?.textEntries.filter((t) => t.kind === 'Highlight').length || pkg.highlights?.length) ? (
+                <div className="mb-8">
+                  <h2 className="text-lg font-bold text-[#13243b] mb-4 flex items-center gap-2">
+                    <CheckCircle2 size={20} className="text-emerald-600" /> Highlights
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(content?.textEntries.filter((t) => t.kind === 'Highlight').map((t) => t.title) || pkg.highlights)?.map(
+                      (h, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center gap-3 p-3.5 bg-slate-50 border border-slate-200/70 rounded-xl text-sm font-medium text-slate-700"
+                        >
+                          <span className="w-2 h-2 bg-blue-600 rounded-full shrink-0" />
+                          {h}
                         </div>
-                        <div className="flex-1 bg-white border border-slate-100 p-8 rounded-[2.5rem] shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
-                          <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity"><MessageCircle size={80} /></div>
-                          <div className="flex justify-between items-center mb-4">
-                            <div>
-                              <h5 className="font-black text-slate-900">{rev.userName}</h5>
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">{rev.date || "Just now"}</p>
-                            </div>
-                            <div className="flex gap-0.5">
-                              {[...Array(5)].map((_, i) => (
-                                <Star key={i} size={14} className={i < rev.rating ? "fill-orange-500 text-orange-500" : "text-slate-200"} />
-                              ))}
-                            </div>
-                          </div>
-                          <p className="text-slate-600 font-medium leading-relaxed italic text-lg">"{rev.comment}"</p>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="py-20 text-center text-slate-300 font-black uppercase tracking-[0.3em] text-sm italic">Be the first to voice an opinion</div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Pricing & Booking Sidebar */}
-          <div className="lg:col-span-4">
-            <div className="bg-slate-900 text-white p-10 rounded-[3rem] sticky top-24 shadow-2xl shadow-blue-900/40 overflow-hidden group">
-              <div className="absolute -top-20 -right-20 w-60 h-60 bg-blue-600 rounded-full blur-[100px] opacity-20 transition-opacity group-hover:opacity-40" />
-              
-              <p className="text-blue-400 font-black text-xs uppercase tracking-[0.3em] mb-4">Available Now</p>
-              <h3 className="text-xl font-bold mb-8">Secure your experience.</h3>
-              
-              <div className="space-y-6 mb-10">
-                <div className="flex justify-between items-end">
-                  <span className="text-slate-400 font-bold">Standard Rate</span>
-                  <div className="text-right">
-                    <span className="block text-4xl font-black tracking-tighter text-white leading-none">₹{pkg.basePrice.toLocaleString()}</span>
-                    <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest mt-2 block">All-inclusive price</span>
+                      )
+                    )}
                   </div>
                 </div>
-                <div className="pt-6 border-t border-white/10 space-y-4">
-                   <div className="flex items-center gap-3 text-sm font-bold text-blue-200">
-                      <Calendar size={18} /> Instant Confirmation
-                   </div>
-                   <div className="flex items-center gap-3 text-sm font-bold text-blue-200">
-                      <ShieldCheck size={18} /> Free Cancellation (48h)
-                   </div>
-                </div>
+              ) : null}
+
+              {contentLoading && <p role="status" className="text-sm text-slate-500">Loading the selected departure itinerary…</p>}
+              {contentError && <p role="alert" className="erp-error">{contentError}</p>}
+
+              {!!catalog?.gallery.length && (
+                <section className="mb-8">
+                  <h2 className="text-lg font-bold text-[#13243b] mb-4">Gallery</h2>
+                  <div className="grid grid-cols-2 gap-3">
+                    {catalog.gallery.map((image) => (
+                      <img
+                        key={image.id}
+                        loading="lazy"
+                        className="rounded-xl w-full aspect-[4/3] object-cover border border-slate-200/70"
+                        src={mediaUrl(image.storageUrl)}
+                        alt={content?.gallery.find((g) => g.imageId === image.id)?.altText || pkg.title}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {!!content?.itinerary.length && (
+                <section className="mb-8">
+                  <h2 className="text-lg font-bold text-[#13243b] mb-4">Itinerary</h2>
+                  <div className="space-y-2.5">
+                    {content.itinerary.map((day) => (
+                      <details
+                        key={day.day}
+                        className="erp-card !mb-0 !p-4"
+                        open={day.day === 1}
+                      >
+                        <summary className="text-sm font-semibold text-[#13243b]">
+                          Day {day.day} · {day.title}
+                        </summary>
+                        <p className="whitespace-pre-wrap text-sm text-slate-600 mt-3 leading-relaxed">
+                          {day.description}
+                        </p>
+                        <div className="mt-3 space-y-1 text-xs text-slate-500">
+                          {day.accommodation && <p><strong className="text-slate-700">Stay:</strong> {day.accommodation}</p>}
+                          {day.transport && <p><strong className="text-slate-700">Travel:</strong> {day.transport}</p>}
+                          {day.meals && <p><strong className="text-slate-700">Meals:</strong> {day.meals}</p>}
+                        </div>
+                      </details>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {content && (content.accommodation || content.transport || content.meals) && (
+                <section className="mb-8 grid sm:grid-cols-3 gap-3">
+                  {(['accommodation', 'transport', 'meals'] as const).map(
+                    (key) =>
+                      content[key] && (
+                        <div key={key} className="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                          <h2 className="text-sm font-bold text-[#13243b] capitalize mb-1.5">{key}</h2>
+                          <p className="whitespace-pre-wrap text-xs text-slate-600 leading-relaxed">
+                            {content[key]}
+                          </p>
+                        </div>
+                      )
+                  )}
+                </section>
+              )}
+
+              {(['Inclusion', 'Exclusion', 'Instruction', 'Requirement', 'Faq'] as const).map((kind) => {
+                const entries =
+                  content?.textEntries
+                    .filter((t) => t.kind === kind)
+                    .sort((a, b) => a.displayOrder - b.displayOrder) || [];
+                return (
+                  entries.length > 0 && (
+                    <section key={kind} className="mb-8">
+                      <h2 className="text-lg font-bold text-[#13243b] mb-3">
+                        {
+                          {
+                            Inclusion: 'What’s included',
+                            Exclusion: 'What’s excluded',
+                            Instruction: 'Travel instructions',
+                            Requirement: 'Before you travel',
+                            Faq: 'FAQs',
+                          }[kind]
+                        }
+                      </h2>
+                      <div className="space-y-2">
+                        {entries.map((entry, index) => (
+                          <details key={index} className="erp-card !mb-0 !p-4" open={kind !== 'Faq'}>
+                            <summary className="text-sm font-semibold text-[#13243b]">{entry.title}</summary>
+                            <p className="whitespace-pre-wrap text-sm text-slate-600 mt-2.5 leading-relaxed">
+                              {entry.body}
+                            </p>
+                          </details>
+                        ))}
+                      </div>
+                    </section>
+                  )
+                );
+              })}
+            </div>
+
+            {/* Reviews Section */}
+            <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-[#13243b] flex items-center gap-2.5">
+                  <MessageCircle size={22} className="text-blue-600" /> Traveler reviews
+                </h2>
+                <span className="text-xs font-semibold text-slate-500">
+                  {pkg.reviews?.length || 0} {pkg.reviews?.length === 1 ? 'review' : 'reviews'}
+                </span>
               </div>
 
-              <Link 
-                to={`/book/package/${pkg.id}`}
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-5 rounded-[2rem] shadow-2xl shadow-blue-600/30 transition-all hover:scale-105 active:scale-95 mb-6 text-lg tracking-tight flex items-center justify-center"
+              <form
+                onSubmit={handlePostReview}
+                className="bg-slate-50 p-5 rounded-xl border border-slate-200/80 mb-7 space-y-4"
               >
-                Reserve Experience
-              </Link>
-              
-              <p className="text-[10px] text-center text-slate-500 font-black uppercase tracking-widest">Safe & Secure Booking via YatraGenie</p>
+                <div className="flex flex-wrap gap-3 items-center justify-between">
+                  <h3 className="text-sm font-bold text-[#13243b]">Share your experience</h3>
+                  <div className="flex gap-1 items-center">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        aria-label={`Rate ${star} stars`}
+                        onClick={() => setRating(star)}
+                        className="p-0.5 transition-transform active:scale-110 cursor-pointer"
+                      >
+                        <Star
+                          size={20}
+                          className={
+                            star <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'
+                          }
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <textarea
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder={user ? 'Write your review here…' : 'Sign in to leave a review'}
+                  disabled={!user}
+                  className="w-full bg-white border border-slate-200 rounded-xl p-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:ring-3 focus:ring-blue-500/15 focus:border-blue-600 min-h-[100px] transition-all disabled:bg-slate-100"
+                />
+                <button
+                  type="submit"
+                  disabled={!user || !reviewComment.trim()}
+                  className="bg-[#2463eb] hover:bg-[#1d4ed8] disabled:bg-slate-300 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition-colors inline-flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Post review <Send size={15} />
+                </button>
+              </form>
+
+              <div className="space-y-4">
+                {pkg.reviews && pkg.reviews.length > 0 ? (
+                  pkg.reviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="flex gap-4 items-start p-4 rounded-xl border border-slate-100 bg-white"
+                    >
+                      <div className="w-10 h-10 bg-blue-50 text-blue-700 border border-blue-100 rounded-full flex items-center justify-center font-bold text-sm shrink-0">
+                        {rev.userName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+                          <div>
+                            <h4 className="font-semibold text-sm text-[#13243b]">{rev.userName}</h4>
+                            <p className="text-xs text-slate-400">{rev.date || 'Just now'}</p>
+                          </div>
+                          <div className="flex gap-0.5">
+                            {[...Array(5)].map((_, i) => (
+                              <Star
+                                key={i}
+                                size={13}
+                                className={
+                                  i < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200'
+                                }
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        <p className="text-sm text-slate-600 leading-relaxed">{rev.comment}</p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="py-10 text-center text-sm text-slate-400">
+                    No reviews yet. Be the first to share your thoughts.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
+          {/* Sticky Booking Sidebar */}
+          <div className="lg:col-span-4">
+            <div className="bg-white border border-slate-200/80 shadow-sm p-6 sm:p-7 rounded-2xl sticky top-28">
+              <p className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">
+                Book this trip
+              </p>
+              <h2 className="text-lg font-bold text-[#13243b] mb-5">Plan your departure</h2>
+
+              {(requiresDeparture || !!catalog?.departures.length) && (
+                <label className="block mb-5 text-xs font-semibold text-slate-600">
+                  Departure
+                  <select
+                    className="block mt-1.5 w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-[#13243b] font-medium focus:bg-white focus:border-blue-600 focus:ring-3 focus:ring-blue-500/15 outline-none"
+                    value={departureId}
+                    onChange={(e) => {
+                      setDepartureId(e.target.value);
+                      setContentLoading(!!e.target.value);
+                      setContentError('');
+                      if (!e.target.value) setVersion(catalog?.version || null);
+                    }}
+                  >
+                    <option value="">
+                      {requiresDeparture ? 'Choose an open departure' : 'Choose a date when booking'}
+                    </option>
+                    {catalog?.departures.map((d) => (
+                      <option key={d.id} value={d.id} disabled={d.remaining < 1}>
+                        {new Date(d.startsAt).toLocaleString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })}{' '}
+                        IST · {d.remaining} places
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {selectedDeparture && (
+                <p className="mb-5 text-xs text-slate-600 bg-blue-50/70 border border-blue-100 rounded-xl p-3">
+                  From <strong>{selectedDeparture.origin}</strong>. Booking closes{' '}
+                  {new Date(selectedDeparture.bookingClosesAt).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                  })}{' '}
+                  IST.
+                </p>
+              )}
+
+              <div className="py-5 border-y border-slate-100 mb-6">
+                <div className="flex justify-between items-baseline">
+                  <span className="text-sm font-medium text-slate-500">Standard rate</span>
+                  <span className="text-3xl font-bold tracking-tight text-[#13243b]">
+                    ₹
+                    {(
+                      selectedDeparture?.pricePerTraveler ??
+                      content?.startingPrice ??
+                      pkg.basePrice
+                    ).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 text-right mt-1">
+                  per traveler · final charges in your quote
+                </p>
+                <div className="mt-4 flex items-start gap-2.5 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
+                  <Calendar size={15} className="text-blue-600 shrink-0 mt-0.5" />
+                  <span>Review payment and cancellation terms before paying.</span>
+                </div>
+              </div>
+
+              {canBook ? (
+                <Link
+                  to={bookingUrl}
+                  className="w-full bg-[#2463eb] hover:bg-[#1d4ed8] text-white font-semibold py-3.5 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.99] text-sm flex items-center justify-center"
+                >
+                  Reserve Experience
+                </Link>
+              ) : (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 font-medium">
+                  {catalog?.unavailableReason ||
+                    contentError ||
+                    (contentLoading
+                      ? 'Loading departure details…'
+                      : 'Choose an available departure to continue.')}
+                </p>
+              )}
+
+              <p className="text-xs text-center text-slate-400 mt-4">
+                Safe &amp; secure booking via YatraGenie
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

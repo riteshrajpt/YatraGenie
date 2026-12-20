@@ -1,0 +1,11 @@
+import { useState } from 'react';
+import type { FinanceDetail } from '../api/finance';
+import apiClient from '../api/client';
+import { Field } from './PolicyFields';
+const money = (amount: number) => amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
+export default function FinancialFollowUp({ detail, permissions, busy, onAction }: { detail: FinanceDetail; permissions: string[]; busy: boolean; onAction: (action: () => Promise<unknown>, message: string) => Promise<void> }) {
+  const [reason, setReason] = useState('');
+  const failed = detail.refunds.filter(r => r.state === 'Failed');
+  if (!detail.deposits?.length && !failed.length) return null;
+  return <section className="erp-card"><h2>Deposit settlements and refund follow-up</h2>{permissions.length > 0 && <Field label="Reason for the settlement decision or failed-refund retry"><input maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></Field>}{detail.deposits?.map(s => <div className="erp-row mt-4" key={s.id}><strong>Security deposit · {s.state}</strong><p>Deposit {money(s.depositAmount)} · Documented deduction {money(s.deduction)} · Refund {money(s.refundAmount)}</p><p>{s.reason}</p>{s.state === 'Requested' && permissions.includes('refunds.approve') && <div className="erp-actions">{[true, false].map(approve => <button key={String(approve)} className="erp-button secondary" disabled={busy || !reason.trim()} onClick={() => void onAction(() => apiClient.post(`/api/v1/finance/deposits/${s.id}/decision`, { revision: s.revision, reason, approve }), approve ? 'Deposit settlement approved.' : 'Deposit settlement rejected.')}>{approve ? 'Approve settlement' : 'Reject settlement'}</button>)}</div>}</div>)}{failed.map(r => <div className="erp-row mt-4" key={r.id}><p>Provider-reported failed refund: {money(r.amountPaise / 100)}</p><p>{r.providerRefundId}</p>{permissions.includes('refunds.request') && <button className="erp-button secondary mt-3" disabled={busy || !reason.trim()} onClick={() => void onAction(() => apiClient.post(`/api/v1/finance/refunds/${r.id}/retry`, { reason }), 'Replacement refund requested for independent approval.')}>Verify failure and request a replacement</button>}</div>)}</section>;
+}

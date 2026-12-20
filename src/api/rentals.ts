@@ -1,0 +1,4 @@
+import apiClient from './client';
+export interface RentalPlan { id: number; name: string; vehicleCategoryId: number; kind: string; pricingBasis: string; baseFare: number; rate: number; includedKilometersPerDay: number; extraKilometerRate: number; driverAllowancePerDay: number; requiresDriver: boolean; tolls: string; fixedTolls: number; parking: string; fixedParking: number; customerTerms: string; active: boolean; revision: string }
+export interface RentalTerms { name: string; kind: string; pricingBasis: string; startsAt: string; endsAt: string; chargeableDays: number; configuredKilometers: number | null; requiresDriver: boolean; tolls: string; parking: string; customerTerms: string; baseFare: number; rate: number; includedKilometersPerDay: number; extraKilometerRate: number; driverAllowancePerDay: number }
+export const getRentalPlans = async (categoryId: number) => (await apiClient.get<RentalPlan[]>('/api/v1/fleet/plans', { params: { categoryId } })).data;
