@@ -1,5 +1,4 @@
 import { enterpriseApi } from './enterprise';
-import { API_ORIGIN } from './client';
 import type { Page } from './enterprise';
 import type { FinancialSnapshot, Quote } from './quotes';
 import type { ApiResponse, TravelPackage } from '../types';
@@ -21,7 +20,7 @@ export const crmApi = enterpriseApi.injectEndpoints({ endpoints: b => ({
   shareProposal: b.mutation<void, { id: string; revision: string; reason: string }>({ query: ({ id, ...body }) => ({ url: `/crm/quotations/${id}/share`, method: 'POST', body }), invalidatesTags: ['Crm', 'Audit', 'Notices'] }),
   rejectProposal: b.mutation<void, { id: string; revision: string; reason: string }>({ query: ({ id, ...body }) => ({ url: `/crm/quotations/${id}/reject`, method: 'POST', body }), invalidatesTags: ['Crm', 'Audit'] }),
   proposalPrice: b.mutation<Quote, string>({ query: id => ({ url: `/crm/quotations/${id}/current-price`, method: 'POST' }) }),
-  proposalPackages: b.query<TravelPackage[], void>({ query: () => API_ORIGIN + '/api/Inventory/packages', transformResponse: (r: ApiResponse<TravelPackage[]>) => r.data }),
+  proposalPackages: b.query<TravelPackage[], void>({ query: () => '/api/Inventory/packages', transformResponse: (r: ApiResponse<TravelPackage[]>) => r.data }),
   proposalDepartures: b.query<Departure[], number>({ query: id => `/catalog/packages/${id}/departures` }),
 }) });
 export const { useInquiriesQuery, useInquiryQuery, useCreateInquiryMutation, useInquiryStateMutation, useCreateFollowUpMutation, useCompleteFollowUpMutation, useCreateProposalMutation, useShareProposalMutation, useRejectProposalMutation, useProposalPriceMutation, useProposalPackagesQuery, useProposalDeparturesQuery } = crmApi;

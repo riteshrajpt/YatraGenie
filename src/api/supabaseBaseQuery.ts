@@ -6,6 +6,7 @@ import {
 import {
   sbGetBoardingPoints,
   sbGetDestinations,
+  sbGetPackages,
   sbGetPublicSite,
 } from './supabaseCore';
 
@@ -322,6 +323,9 @@ export const supabaseBaseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBa
     }
     if (path.endsWith('/api/MasterData/boarding-points')) {
       return { data: (await sbGetBoardingPoints()).data };
+    }
+    if (path.endsWith('/api/Inventory/packages')) {
+      return { data: (await sbGetPackages()).data };
     }
     if (path === 'catalog/categories' && method === 'GET') {
       const rows = await supabaseRest<Array<Record<string, unknown>>>(
